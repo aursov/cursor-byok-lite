@@ -1,5 +1,7 @@
 # Cursor Byok Lite
 
+[Русский](./README-RU.md)
+
 Local gateway for Cursor. The gateway, API keys, and settings stay on this machine. Model requests go to the OpenAI- or Anthropic-compatible APIs you configure.
 
 ![Overview](./images/en-home-1.png)
@@ -42,8 +44,6 @@ make dev-desktop
 
 ## Models
 
-![Add model](./images/en-model-1.png)
-
 | Family | Type | Protocol |
 | --- | --- | --- |
 | Claude | Anthropic | Messages API |
@@ -51,6 +51,12 @@ make dev-desktop
 | Other | OpenAI | Chat Completions API |
 
 **Server address** is the provider base URL, or a complete request URL if **Use complete request URL** is on. **Model name** is the provider model ID.
+
+## Plugins
+
+The main benefit of the built-in plugins is spending the quota already included with a ChatGPT, Grok, or Google account. This does not require a separate API key or separate per-token billing.
+
+They also provide OAuth sign-in, the account model list, and remaining quota. If you already have API keys and API billing is fine, plugins are not needed for that.
 
 ## TAB
 
