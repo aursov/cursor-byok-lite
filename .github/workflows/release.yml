@@ -76,11 +76,11 @@ jobs:
       matrix:
         include:
           - platform: linux-x86_64
-            os: ubuntu-22.04
+            os: avrea-ubuntu-22.04-2-vcpu
             args: ""
             target: ""
           - platform: windows-x86_64
-            os: windows-latest
+            os: avrea-windows-latest-2-vcpu
             args: "--bundles nsis"
             target: ""
           - platform: macos
