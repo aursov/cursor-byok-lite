@@ -194,8 +194,8 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $zip = "Cursor-Byok-Lite_${env:VERSION}_${{ matrix.asset }}-portable.zip"
-          Copy-Item "target/release/cursor-byok-desktop.exe" "Cursor Byok Lite.exe"
-          Compress-Archive -Path "Cursor Byok Lite.exe" -DestinationPath $zip
+          Copy-Item "target/release/cursor-byok-desktop.exe" "Cursor-Byok-Lite.exe"
+          Compress-Archive -Path "Cursor-Byok-Lite.exe" -DestinationPath $zip
           $assets = "repos/${env:GITHUB_REPOSITORY}/releases/${env:RELEASE_ID}/assets"
           gh api "${assets}?per_page=100" --jq ".[] | select(.name == `"${zip}`") | .id" | ForEach-Object {
             gh api --method DELETE "repos/${env:GITHUB_REPOSITORY}/releases/assets/${_}"
