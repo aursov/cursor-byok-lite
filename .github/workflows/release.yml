@@ -15,7 +15,7 @@ concurrency:
 jobs:
   prepare:
     name: Prepare release
-    runs-on: ubuntu-latest
+    runs-on: checklane-2vcpu
     outputs:
       should_publish: ${{ steps.release.outputs.should_publish }}
       version: ${{ steps.version.outputs.version }}
@@ -150,7 +150,7 @@ jobs:
     name: Publish GitHub Release
     needs: [prepare, publish]
     if: needs.prepare.outputs.should_publish == 'true' && needs.publish.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: checklane-2vcpu
     steps:
       - name: Publish the completed release
         env:
