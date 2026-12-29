@@ -1,6 +1,6 @@
 {
   "name": "cursor-byok-desktop",
-  "version": "0.9.5",
+  "version": "0.9.6",
   "description": "Cursor Byok Lite desktop management application",
   "type": "module",
   "scripts": {
