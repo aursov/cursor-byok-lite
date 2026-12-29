@@ -112,12 +112,12 @@ jobs:
         include:
           - platform: linux-x86_64
             asset: linux-x64
-            os: avrea-ubuntu-22.04-2-vcpu
+            os: ubuntu-22.04
             args: "--bundles deb,rpm"
             target: ""
           - platform: windows-x86_64
             asset: windows-x64
-            os: avrea-windows-latest-2-vcpu
+            os: windows-latest
             args: "--bundles nsis"
             target: ""
           - platform: macos
