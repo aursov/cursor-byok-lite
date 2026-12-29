@@ -56,7 +56,7 @@ export function CommitSettingsCard() {
   }, [locale, message]);
 
   const modelOptions = useMemo(() => {
-    const options: ModelSelectOption[] = [{ value: "", label: t("直连"), group: "Cursor" }];
+    const options: ModelSelectOption[] = [{ value: "", label: t("Direct"), group: "Cursor" }];
     const seen = new Set<string>();
     for (const model of models) {
       seen.add(model.model_hash);
@@ -146,7 +146,7 @@ export function CommitSettingsCard() {
       const saved = await persist(view.model_id, promptDraft);
       if (saved) setView(saved);
       setPromptOpen(false);
-      message(t("提示词设置已保存"));
+      message(t("Prompt settings saved"));
     } catch (cause) {
       message(errorText(cause));
     } finally {
@@ -161,32 +161,32 @@ export function CommitSettingsCard() {
 
   const selectedModelLabel = modelOptions.find((option) => option.value === view?.model_id)?.label
     ?? view?.model_id
-    ?? t("加载中…");
+    ?? t("Loading");
   const action = editing ? (
     <div className={styles.actionGroup}>
-      <Button size="small" disabled={savingModel} onClick={cancelModelEdit}>{t("取消")}</Button>
+      <Button size="small" disabled={savingModel} onClick={cancelModelEdit}>{t("Cancel")}</Button>
       <Button variant="primary" size="small" disabled={savingModel} onClick={() => void saveModel()}>
-        {savingModel ? t("保存中…") : t("保存")}
+        {savingModel ? t("Saving…") : t("Save")}
       </Button>
     </div>
   ) : (
     <div className={styles.actionGroup}>
       <button type="button" className={styles.textButton} disabled={!view} onClick={openPrompt}>
-        {t("提示词设置")}
+        {t("Prompt settings")}
       </button>
       <button type="button" className={styles.textButton} disabled={!view} onClick={editModel}>
-        {t("编辑")}
+        {t("Edit")}
       </button>
     </div>
   );
 
   return (
     <>
-      <TitledCard title={t("Commit 提交代码模型设置")} action={action}>
+      <TitledCard title={t("Commit Message Model Settings")} action={action}>
         <div className={styles.content}>
           <div className={styles.row}>
             <div className={styles.details}>
-              <strong>{t("生成模型")}</strong>
+              <strong>{t("Generation model")}</strong>
             </div>
             {editing ? <div className={styles.select}>
               <ModelSelect
@@ -194,7 +194,7 @@ export function CommitSettingsCard() {
                 value={modelDraft}
                 options={modelOptions}
                 disabled={savingModel}
-                label={t("生成模型")}
+                label={t("Generation model")}
                 onChange={setModelDraft}
               />
             </div> : <span className={styles.value}>{selectedModelLabel}</span>}
@@ -204,17 +204,17 @@ export function CommitSettingsCard() {
 
       <Modal
         open={promptOpen}
-        title={t("提示词设置")}
+        title={t("Prompt settings")}
         wide
         fullHeight
         busy={savingPrompt}
         onClose={() => setPromptOpen(false)}
         onSubmit={() => void savePrompt()}
-        submitLabel={t("保存")}
-        closeLabel={t("取消")}
+        submitLabel={t("Save")}
+        closeLabel={t("Cancel")}
         secondaryAction={
           <button type="button" className={controls.secondary} onClick={resetPrompt}>
-            {t("恢复默认")}
+            {t("Restore default")}
           </button>
         }
       >
@@ -222,7 +222,7 @@ export function CommitSettingsCard() {
           className={styles.promptEditor}
           value={promptDraft}
           spellCheck={false}
-          aria-label={t("提交信息提示词")}
+          aria-label={t("Commit message prompt")}
           onChange={(event) => setPromptDraft(event.target.value)}
         />
       </Modal>

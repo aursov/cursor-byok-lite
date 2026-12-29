@@ -14,10 +14,11 @@ import {
   quotaExhaustedPatch,
   RESOURCE_TYPE,
 } from "./resources.ts";
+import zhCN from "./locales/zh-CN.json" with { type: "json" };
 
 const RESPONSES_URL = "https://chatgpt.com/backend-api/codex/responses";
 
-/** 流内错误只有文本可用,按额度关键词分类。 */
+/** In-stream errors only have text; classify by quota keywords. */
 export function isQuotaError(error: string): boolean {
   const message = error.toLowerCase();
   return message.includes("insufficient_quota") ||
@@ -31,7 +32,7 @@ export function isQuotaError(error: string): boolean {
         message.includes("insufficient")));
 }
 
-/** HTTP 失败携带结构化状态码,429 时放宽响应体的匹配条件。 */
+/** HTTP failures carry a structured status; 429 relaxes matching against the response body. */
 function isQuotaHttpError(error: HttpError): boolean {
   const body = error.body.toLowerCase();
   return body.includes("insufficient_quota") ||
@@ -59,8 +60,8 @@ function headers(data: AccountData, cacheKey: string | null): Record<string, str
   };
   const accountId = chatGptAccountId(data.accessToken);
   if (accountId) result["ChatGPT-Account-Id"] = accountId;
-  // Codex 后端的缓存亲和契约:session-id / thread-id / prompt_cache_key
-  // 三者同源(见 codex-rs client.rs);缺头会导致请求落在随机分片上。
+  // Codex backend cache-affinity contract: session-id / thread-id / prompt_cache_key
+  // share the same origin (see codex-rs client.rs); missing headers land the request on a random shard.
   if (cacheKey !== null) {
     result["session-id"] = cacheKey;
     result["thread-id"] = cacheKey;
@@ -94,8 +95,8 @@ async function invoke(
       {
         url: RESPONSES_URL,
         model: input.model.id,
-        // Codex 订阅端点不接受 max_output_tokens;fast 档位经协议库映射为
-        // service_tier: "priority" 后透传。
+        // The Codex subscription endpoint rejects max_output_tokens; the fast
+        // tier is mapped by the protocol helper to service_tier: "priority" and passed through.
         request: {
           ...input.request,
           reasoning: { enabled: reasoning.enabled, effort },
@@ -135,7 +136,7 @@ export const codexProvider: ProviderSupport = {
   displayName: "OpenAI Codex",
   description: {
     "en-US": "ChatGPT subscription access through the official Codex Responses API.",
-    "zh-CN": "通过官方 Codex Responses API 使用 ChatGPT 订阅。",
+    "zh-CN": zhCN.codexProviderDescription,
   },
   providerType: "openai",
   resourceType: RESOURCE_TYPE,

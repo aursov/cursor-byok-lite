@@ -12,7 +12,7 @@ const META_FILE: &str = "meta.json";
 const RULE_EXTENSION: &str = "md";
 pub const LOCAL_ID_PREFIX: &str = "local-";
 
-/// 一条规则的完整视图:knowledge 来自 md 文件,其余字段来自 meta.json。
+/// Full view of one rule: knowledge comes from the md file, remaining fields from meta.json.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RuleRecord {
     pub id: String,
@@ -31,7 +31,7 @@ pub enum JournalOp {
     Remove,
 }
 
-/// 离线期间未同步到上游的一次变更。
+/// One change that was not synced to upstream while offline.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct JournalEntry {
     pub op: JournalOp,
@@ -58,7 +58,7 @@ struct RuleMeta {
     git_origin: String,
 }
 
-/// md 文件为核心的规则存储;调用方需自行串行化并发访问。
+/// Rule store with md files as the source of truth; callers must serialize concurrent access themselves.
 pub struct RuleStore {
     root: PathBuf,
 }
@@ -124,7 +124,7 @@ impl RuleStore {
         Ok(())
     }
 
-    /// 离线新增的规则在上游落地后,把本地临时 id 换成上游分配的真实 id。
+    /// After an offline-created rule lands upstream, replace the local temp id with the upstream-assigned real id.
     pub fn promote(&self, old_id: &str, new_id: &str) -> Result<()> {
         validate_id(old_id)?;
         validate_id(new_id)?;
@@ -145,7 +145,7 @@ impl RuleStore {
         self.write_meta(&meta)
     }
 
-    /// 用上游的完整列表覆盖本地镜像;仅应在日志为空(已全部回放)时调用。
+    /// Overwrite the local mirror with the full upstream list; call only when the log is empty (fully replayed).
     pub fn replace_all(&self, records: &[RuleRecord]) -> Result<()> {
         let mut meta = self.read_meta();
         meta.rules.clear();
@@ -195,11 +195,11 @@ impl RuleStore {
     pub fn record_update(&self, id: &str) -> Result<()> {
         let mut meta = self.read_meta();
         if journal_contains(&meta.journal, id, JournalOp::Add) {
-            // 回放 add 时会读取最新内容,无需单独的 update 日志。
+            // Replaying add reads the latest contents, so a separate update log is unnecessary.
             return Ok(());
         }
         let op = if id.starts_with(LOCAL_ID_PREFIX) {
-            // 本地临时 id 没有对应的 add 日志(如镜像覆盖后的残留),按新增回放。
+            // A local temp id with no matching add log (e.g. leftover after a mirror overwrite) is replayed as a new add.
             JournalOp::Add
         } else {
             JournalOp::Update
@@ -257,7 +257,7 @@ fn assemble(id: &str, knowledge: String, meta: Option<&RuleMeta>, path: &Path) -
             is_generated: meta.is_generated,
             git_origin: meta.git_origin.clone(),
         },
-        // 用户手放的 md 文件没有元数据,用文件名当标题、修改时间当创建时间。
+        // User-dropped md files have no metadata; use the filename as title and mtime as created time.
         None => RuleRecord {
             id: id.into(),
             knowledge,
@@ -393,7 +393,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let store = RuleStore::open(root.path().join("rules")).unwrap();
 
-        // 离线新增后再更新:回放 add 即可携带最新内容,不产生 update 日志。
+        // Offline create then update: replaying add carries the latest contents, so no update log is produced.
         store
             .upsert(&record("local-a", "v1", "2026-01-01T00:00:00.000Z"))
             .unwrap();
@@ -407,11 +407,11 @@ mod tests {
             }]
         );
 
-        // 离线新增后又删除:上游从未见过它,日志清空。
+        // Offline create then delete: upstream never saw it, so the log is cleared.
         store.record_remove("local-a").unwrap();
         assert!(journal(&store).is_empty());
 
-        // 更新上游已有规则:多次更新合并为一条;删除后 update 日志被顶替。
+        // Updating an existing upstream rule: multiple updates collapse to one; a later delete replaces the update log.
         store.record_update("42").unwrap();
         store.record_update("42").unwrap();
         assert_eq!(

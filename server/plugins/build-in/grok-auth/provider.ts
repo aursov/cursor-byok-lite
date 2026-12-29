@@ -8,10 +8,11 @@ import type { PluginContext } from "cursor-byok:plugin";
 import { HttpError, streamOpenAiChat } from "cursor-byok:protocol/openai-chat";
 import { grokModels } from "./models.ts";
 import { type AccountData, accountData, quotaExhaustedPatch, RESOURCE_TYPE } from "./resources.ts";
+import zhCN from "./locales/zh-CN.json" with { type: "json" };
 
 const CHAT_URL = "https://api.x.ai/v1/chat/completions";
 
-/** 流内错误只有文本可用,按积分/额度关键词分类。 */
+/** In-stream errors only have text; classify by credit/quota keywords. */
 export function isQuotaError(error: string): boolean {
   const message = error.toLowerCase();
   return message.includes("insufficient_quota") ||
@@ -23,14 +24,14 @@ export function isQuotaError(error: string): boolean {
         message.includes("insufficient")));
 }
 
-/** HTTP 失败携带结构化状态码,429 一律按额度耗尽处理并冷却账号。 */
+/** HTTP failures carry a structured status; 429 is always treated as quota exhausted and the account is cooled. */
 function isQuotaHttpError(error: HttpError): boolean {
   if (error.status === 429) return true;
   const body = error.body.toLowerCase();
   return body.includes("insufficient_quota") ||
     body.includes("credits exhausted") ||
     body.includes("out of credits") ||
-    // 免费账号触达消费上限时返回 403 spending-limit,属于额度而非授权问题。
+    // Free accounts hit the spending cap with 403 spending-limit; that is quota, not auth.
     body.includes("spending-limit") ||
     body.includes("run out of credits") ||
     body.includes("quota_exceeded");
@@ -64,7 +65,7 @@ async function invoke(
       {
         url: CHAT_URL,
         model: input.model.id,
-        // xAI 不接受 reasoning_effort 与 service_tier;思考由模型自身决定。
+        // xAI does not accept reasoning_effort or service_tier; thinking is decided by the model itself.
         request: {
           ...input.request,
           reasoning: { enabled: false, effort: null },
@@ -103,7 +104,7 @@ export const grokProvider: ProviderSupport = {
   displayName: "xAI Grok",
   description: {
     "en-US": "SuperGrok subscription access through the official Grok CLI endpoint.",
-    "zh-CN": "通过官方 Grok CLI 接口使用 SuperGrok 订阅。",
+    "zh-CN": zhCN.grokProviderDescription,
   },
   providerType: "xai",
   resourceType: RESOURCE_TYPE,

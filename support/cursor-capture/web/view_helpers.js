@@ -1,17 +1,17 @@
-// view_helpers.js 提供调试器界面使用的格式化、转义和复制文本辅助函数。
+// view_helpers.js provides formatting, escaping, and copy-text helpers for the debugger UI.
 import { t } from "./i18n.js";
 
-// renderDecodeError 将解码错误转换为安全的提示片段。
+// renderDecodeError turns a decode error into a safe notice fragment.
 export function renderDecodeError(error) {
   return error ? `<div class="frame-error">${escapeHTML(error)}</div>` : "";
 }
 
-// renderTruncated 生成正文被截断时的提示片段。
+// renderTruncated builds the notice shown when a body was truncated.
 export function renderTruncated(truncated) {
   return truncated ? `<div class="truncated-notice">${escapeHTML(t("notices.truncated"))}</div>` : "";
 }
 
-// formatState 将捕获状态转换为当前语言的展示文本。
+// formatState converts a capture state into locale display text.
 export function formatState(value) {
   const key = {
     pending: "state.pending",
@@ -22,7 +22,7 @@ export function formatState(value) {
   return key ? t(key) : value || "-";
 }
 
-// currentCopyText 根据当前标签页提取可复制的载荷文本。
+// currentCopyText extracts copyable payload text for the active tab.
 export function currentCopyText(side, state) {
   const payload = state.selected?.[side];
   if (!payload) return "";
@@ -33,7 +33,7 @@ export function currentCopyText(side, state) {
   return payload.decodedJson || "";
 }
 
-// formatHex 将十六进制载荷按行格式化为调试视图。
+// formatHex formats a hex payload into a line-oriented debug view.
 export function formatHex(value) {
   const hex = String(value || "").replace(/[^0-9a-f]/gi, "");
   const lines = [];
@@ -45,7 +45,7 @@ export function formatHex(value) {
   return lines.join("\n");
 }
 
-// formatBytes 将字节数格式化为人类可读的单位。
+// formatBytes formats a byte count into a human-readable unit.
 export function formatBytes(value) {
   const bytes = Number(value || 0);
   if (bytes < 1024) return `${bytes} B`;
@@ -53,14 +53,14 @@ export function formatBytes(value) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-// formatDuration 将毫秒耗时格式化为人类可读的单位。
+// formatDuration formats a millisecond duration into a human-readable unit.
 export function formatDuration(value) {
   const milliseconds = Number(value || 0);
   if (milliseconds < 1000) return `${milliseconds} ms`;
   return `${(milliseconds / 1000).toFixed(1)} s`;
 }
 
-// escapeHTML 转义用户或网络输入，避免插入界面时形成 HTML。
+// escapeHTML escapes user or network input before inserting it into the UI.
 export function escapeHTML(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")

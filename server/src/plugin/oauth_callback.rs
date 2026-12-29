@@ -117,7 +117,7 @@ async fn handle_callback(
             false,
             Some(localized(
                 locale,
-                "授权状态不匹配，请返回应用后重试。",
+                zh("authorizationStateMismatch"),
                 "Authorization state did not match. Return to the app and try again.",
             )),
         ));
@@ -126,7 +126,12 @@ async fn handle_callback(
     let result = match query.code.filter(|code| !code.trim().is_empty()) {
         Some(code) => Ok(code),
         None => Err(query.error_description.or(query.error).unwrap_or_else(|| {
-            localized(locale, "授权被取消。", "Authorization was cancelled.").to_owned()
+            localized(
+                locale,
+                zh("authorizationCancelled"),
+                "Authorization was cancelled.",
+            )
+            .to_owned()
         })),
     };
     let Some(sender) = state.sender.lock().await.take() else {
@@ -136,7 +141,7 @@ async fn handle_callback(
             false,
             Some(localized(
                 locale,
-                "该授权回调已被使用。",
+                zh("callbackAlreadyUsed"),
                 "This authorization callback has already been used.",
             )),
         ));
@@ -149,7 +154,7 @@ async fn handle_callback(
             false,
             Some(localized(
                 locale,
-                "授权会话已结束。",
+                zh("authorizationSessionEnded"),
                 "The authorization session has ended.",
             )),
         ));
@@ -170,7 +175,7 @@ async fn handle_callback(
             false,
             Some(localized(
                 locale,
-                "添加资源超时，请返回应用后重试。",
+                zh("addResourceTimedOut"),
                 "Adding the resource timed out. Return to the app and try again.",
             )),
         )),
@@ -192,6 +197,18 @@ fn localized<'a>(locale: &str, chinese: &'a str, english: &'a str) -> &'a str {
     } else {
         english
     }
+}
+
+fn zh(key: &str) -> &'static str {
+    static MESSAGES: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+    MESSAGES
+        .get_or_init(|| {
+            serde_json::from_str(include_str!("locales/oauth-zh-CN.json"))
+                .expect("oauth zh-CN locale")
+        })
+        .get(key)
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_else(|| panic!("missing oauth zh-CN string: {key}"))
 }
 
 fn localized_value(value: &serde_json::Value, locale: &str) -> String {
@@ -217,7 +234,7 @@ fn localized_value(value: &serde_json::Value, locale: &str) -> String {
                 .find_map(serde_json::Value::as_str)
                 .map(str::to_owned)
         })
-        .unwrap_or_else(|| localized(locale, "资源", "resource").to_owned())
+        .unwrap_or_else(|| localized(locale, zh("resource"), "resource").to_owned())
 }
 
 fn escape_html(value: &str) -> String {
@@ -239,30 +256,25 @@ fn render_page(
     let plugin_icon = escape_html(&state.plugin_icon);
     let resource_name = escape_html(&localized_value(&state.resource_name, locale));
     let title = if success {
-        localized(locale, "资源添加成功", "Resource added")
+        localized(locale, zh("resourceAdded"), "Resource added")
     } else {
-        localized(locale, "资源添加失败", "Could not add resource")
+        localized(locale, zh("couldNotAddResource"), "Could not add resource")
     };
     let detail = message.map(escape_html).unwrap_or_else(|| {
         if success {
             localized(
                 locale,
-                "已为该插件添加资源。",
+                zh("resourceAddedDetail"),
                 "A resource has been added for this plugin.",
             )
             .to_owned()
         } else {
-            localized(
-                locale,
-                "请返回应用后重试。",
-                "Return to the app and try again.",
-            )
-            .to_owned()
+            localized(locale, zh("tryAgain"), "Return to the app and try again.").to_owned()
         }
     });
     let close = localized(
         locale,
-        "您现在可以关闭本页面并返回 Cursor BYOK。",
+        zh("closeAndReturn"),
         "You can now close this page and return to Cursor BYOK.",
     );
     format!(
@@ -293,6 +305,23 @@ mod tests {
         assert!(page.contains("&lt;plugin&gt;"));
         assert!(page.contains("Accounts &amp; keys"));
         assert!(!page.contains("<plugin>"));
+    }
+
+    #[test]
+    fn zh_cn_page_reads_strings_from_locale_json() {
+        let state = CallbackState {
+            expected_state: "state".into(),
+            plugin_name: "Plugin".into(),
+            plugin_icon: "data:image/svg+xml;base64,abc".into(),
+            resource_name: serde_json::json!({"en-US": "Accounts"}),
+            sender: Arc::new(Mutex::new(None)),
+            shutdown: CancellationToken::new(),
+        };
+        let page = render_page(&state, "zh-CN", true, None);
+        assert!(page.contains(zh("resourceAdded")));
+        assert!(page.contains(zh("resourceAddedDetail")));
+        assert!(page.contains(zh("closeAndReturn")));
+        assert!(!page.contains("Resource added"));
     }
 
     #[tokio::test]

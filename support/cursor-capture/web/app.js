@@ -1,4 +1,4 @@
-// app.js 管理协议调试器列表筛选、详情编辑器和实时事件交互。
+// app.js manages protocol debugger list filters, the detail editor, and live event interaction.
 import { getLocale, setLocale, t, translateDocument } from "./i18n.js";
 import { bindEvents, renderPauseState } from "./app_events.js";
 import { escapeHTML, formatBytes, formatDuration, formatHex, formatState, renderDecodeError, renderTruncated } from "./view_helpers.js";
@@ -424,7 +424,7 @@ async function createEditor(side, host, value, language) {
     slot.model = model;
     slot.host = host;
   } catch {
-    // Monaco 初始化失败时保留文本回退视图。
+    // Keep the text fallback view when Monaco fails to initialize.
   }
 }
 

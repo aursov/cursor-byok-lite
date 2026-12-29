@@ -59,7 +59,7 @@ function OverflowText({ children, className }: OverflowTextProps) {
 }
 
 export function AdMenu({ ads, activeAdId, dismissingAdId, readAdIds, triggerRefs, onOpen, onDismiss }: AdMenuProps) {
-  return <div className={styles.menuSlots} aria-label={t("推荐内容")}>
+  return <div className={styles.menuSlots} aria-label={t("Recommended")}>
     {ads.map((ad) => <div key={ad.id} className={styles.menuSlotContainer}>
       <button
         ref={(node) => {
@@ -69,7 +69,7 @@ export function AdMenu({ ads, activeAdId, dismissingAdId, readAdIds, triggerRefs
         type="button"
         className={styles.menuSlot}
         title={`${ad.target.title}\n${ad.target.description}`}
-        aria-label={`${ad.target.title}，${ad.target.description}${readAdIds.has(ad.id) ? "" : `，${t("未读")}`}`}
+        aria-label={`${ad.target.title}，${ad.target.description}${readAdIds.has(ad.id) ? "" : `，${t("Unread")}`}`}
         aria-haspopup="dialog"
         aria-expanded={activeAdId === ad.id}
         aria-controls={activeAdId === ad.id ? "menu-ad-dialog" : undefined}
@@ -85,7 +85,7 @@ export function AdMenu({ ads, activeAdId, dismissingAdId, readAdIds, triggerRefs
       <button
         type="button"
         className={styles.menuDismiss}
-        aria-label={`${t("不再显示广告")}：${ad.target.title}`}
+        aria-label={`${t("Hide ad")}：${ad.target.title}`}
         aria-haspopup="dialog"
         aria-expanded={dismissingAdId === ad.id}
         aria-controls={dismissingAdId === ad.id ? "dismiss-ad-dialog" : undefined}

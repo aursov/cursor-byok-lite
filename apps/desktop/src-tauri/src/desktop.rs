@@ -142,7 +142,7 @@ fn create_main_window(
     builder.build()
 }
 
-/// 按需打开主窗口:webview 仅在需要界面时创建,关闭窗口即销毁释放内存。
+/// Open the main window on demand: the webview is created only when UI is needed and destroyed on close to release memory.
 pub(crate) fn open_main_window(app: &AppHandle) -> tauri::Result<()> {
     if let Some(window) = app.get_webview_window(MAIN_WINDOW_LABEL) {
         let _ = window.unminimize();
@@ -197,6 +197,7 @@ pub fn run() -> ExitCode {
             open_terminal_with_command,
             crate::update::check_portable_update,
             crate::update::install_portable_update,
+            crate::tray::set_tray_locale,
         ])
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
             if !args.iter().any(|arg| arg == AUTOSTART_ARG) {
@@ -214,7 +215,7 @@ pub fn run() -> ExitCode {
             ))?;
             let config = {
                 let mut config = Config::desktop()?;
-                // 插件的 minAppVersion 按桌面应用版本判定,而不是内嵌 server 库的版本。
+                // Plugin minAppVersion is judged against the desktop app version, not the embedded server crate.
                 config.app_version = env!("CARGO_PKG_VERSION").into();
                 config
             };
@@ -258,12 +259,12 @@ pub fn run() -> ExitCode {
                 exiting: AtomicBool::new(false),
                 server_addr: address,
             });
+            tray::create(app)?;
             if desktop_settings.silent_start && started_by_autostart {
                 tracing::info!("silent autostart enabled; starting without the main window");
             } else {
                 open_main_window(app.handle())?;
             }
-            tray::create(app)?;
             crate::update::signal_ready_if_requested()?;
             Ok(())
         })
@@ -277,8 +278,8 @@ pub fn run() -> ExitCode {
     };
 
     app.run(|app, event| match event {
-        // code 为 None 表示所有窗口已被关闭(轻量模式),阻止退出,
-        // 转发服务继续在托盘后台运行;code 为 Some 时是显式退出请求。
+        // None means every window was closed (lightweight mode); prevent exit so
+        // the proxy keeps running in the tray. Some(code) is an explicit quit.
         RunEvent::ExitRequested { code, api, .. } => match code {
             None => api.prevent_exit(),
             Some(_) => {

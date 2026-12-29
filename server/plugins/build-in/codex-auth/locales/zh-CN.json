@@ -1,0 +1,19 @@
+{
+  "chatgptAccounts": "ChatGPT 账号",
+  "resetType": "重置类型",
+  "resetCardsAvailable": "可用重置卡 {count} 张",
+  "codexResetCards": "Codex 重置卡",
+  "codexResetCardUsed": "Codex 重置卡已使用",
+  "viewResetCards": "查看重置卡",
+  "viewResetCardsDescription": "查看当前账号的 Codex 重置卡。",
+  "useResetCard": "使用重置卡",
+  "useResetCardDescription": "消耗一张可用的 Codex 重置卡。",
+  "weeklyQuota": "周额度",
+  "fiveHourWindow": "5 小时窗口",
+  "resetCards": "重置卡",
+  "importCodexCredentials": "导入 Codex 凭证",
+  "importCodexCredentialsDescription": "导入一个或多个 Codex JSON 凭证文件。",
+  "codexProviderDescription": "通过官方 Codex Responses API 使用 ChatGPT 订阅。",
+  "signInWithChatGPT": "使用 ChatGPT 登录",
+  "signInWithChatGPTDescription": "在 OpenAI 完成设备授权后,自动添加对应的 ChatGPT 账号。"
+}

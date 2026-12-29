@@ -12,7 +12,7 @@ pub fn tool_query(id: u32, call: &ToolCall) -> Result<pb::AgentServerMessage> {
             .map(str::to_string)
             .ok_or_else(|| Error::Protocol(format!("{} is missing {name}", call.name)))
     };
-    // Claude 系模型常按 Claude Code 习惯输出别名参数(如 query),逐个回退兼容。
+    // Claude-family models often emit Claude Code alias params (e.g. query); fall back to each alias in turn.
     let string_aliased = |names: &[&str]| -> Result<String> {
         for name in names {
             if let Some(value) = call.arguments.get(name).and_then(Value::as_str) {
@@ -237,8 +237,9 @@ mod tests {
 
     #[test]
     fn web_search_accepts_query_as_search_term_alias() {
-        // Claude 系模型常按 Claude Code 习惯发送 query 而非 search_term,
-        // 交互查询编码必须接受别名,而不是报 `WebSearch is missing search_term`。
+        // Claude-family models often send query rather than search_term in the
+        // Claude Code style; interaction-query encoding must accept the alias
+        // instead of reporting `WebSearch is missing search_term`.
         let call = ToolCall {
             index: 0,
             call_id: "call-1".into(),

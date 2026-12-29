@@ -125,7 +125,7 @@ export function ContributionCalendarChart({ data }: ContributionCalendarChartPro
       };
       showTooltip(anchor, undefined, <div className={styles.tooltipContent}>
         <strong>{extra.date}</strong>
-        <span>{t("Token 用量：{tokens}", { tokens: tokenFormatter.format(extra.tokens) })}</span>
+        <span>{t("Token usage: {tokens}", { tokens: tokenFormatter.format(extra.tokens) })}</span>
       </div>);
     };
     const handleMouseOut = (event: ElementEvent) => {
@@ -249,13 +249,13 @@ export function ContributionCalendarChart({ data }: ContributionCalendarChartPro
   if (!layout) return null;
 
   return (
-    <section className={styles.root} aria-label={t("过去一年的 Token 用量")}>
+    <section className={styles.root} aria-label={t("Token usage over the past year")}>
       <div ref={scrollerRef} className={styles.scroller}>
         <div
           ref={canvasRef}
           className={styles.canvas}
           role="img"
-          aria-label={t("过去一年的 Token 用量日历")}
+          aria-label={t("Token usage calendar for the past year")}
         />
         <div className={styles.axis} aria-hidden="true">
           {axisLabels.map((label) => <span key={label.key} style={{ left: label.left }}>{label.text}</span>)}

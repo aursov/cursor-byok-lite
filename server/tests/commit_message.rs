@@ -48,7 +48,7 @@ fn model_input(model_id: &str) -> ModelConfigInput {
         base_url: "https://example.com/v1".into(),
         use_full_url: false,
         api_key: "test-key".into(),
-        tooltip_data: "模型介绍".into(),
+        tooltip_data: "model intro".into(),
         model_id: model_id.into(),
         reasoning_effort: None,
         openai_endpoint: OPENAI_CHAT_ENDPOINT.into(),
@@ -85,7 +85,7 @@ async fn post_commit_message(
 fn diff_request(diff: &str) -> ai::WriteGitCommitMessageRequest {
     ai::WriteGitCommitMessageRequest {
         diffs: vec![diff.into()],
-        previous_commit_messages: vec!["feat: 上一次提交".into()],
+        previous_commit_messages: vec!["feat: previous commit".into()],
         explicit_context: None,
     }
 }
@@ -108,7 +108,7 @@ async fn commit_message_is_generated_through_configured_model() {
     let provider = fake_provider::FakeProvider::default();
     provider.push(vec![
         ModelEvent::TextStart,
-        ModelEvent::TextDelta("```\nCommit message: feat: 新增提交引擎\n```".into()),
+        ModelEvent::TextDelta("```\nCommit message: feat: add commit engine\n```".into()),
         ModelEvent::TextEnd,
         ModelEvent::Done(FinishReason::Stop),
     ]);
@@ -119,7 +119,7 @@ async fn commit_message_is_generated_through_configured_model() {
     assert_eq!(response.status(), StatusCode::OK);
     let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
     let decoded: ai::WriteGitCommitMessageResponse = prost::Message::decode(&body[..]).unwrap();
-    assert_eq!(decoded.commit_message, "feat: 新增提交引擎");
+    assert_eq!(decoded.commit_message, "feat: add commit engine");
 
     let requests = provider.requests();
     assert_eq!(requests.len(), 1);
@@ -134,7 +134,7 @@ async fn commit_message_is_generated_through_configured_model() {
         panic!("expected text part");
     };
     assert!(text.contains("diff --git a/engine.rs"));
-    assert!(text.contains("- feat: 上一次提交"));
+    assert!(text.contains("- feat: previous commit"));
 }
 
 #[tokio::test]
@@ -147,14 +147,14 @@ async fn custom_prompt_and_model_from_commit_settings_are_used() {
     store
         .set_commit_settings(CommitSettings {
             model_id: created.model_hash,
-            prompt: "自定义提交提示词".into(),
+            prompt: "custom commit prompt".into(),
             prompt_locale: CommitPromptLocale::ZhCn,
         })
         .await
         .unwrap();
     let provider = fake_provider::FakeProvider::default();
     provider.push(vec![
-        ModelEvent::TextDelta("chore: 清理旧代码".into()),
+        ModelEvent::TextDelta("chore: remove old code".into()),
         ModelEvent::Done(FinishReason::Stop),
     ]);
     let router = commit_router(store, provider.clone()).await;
@@ -164,10 +164,10 @@ async fn custom_prompt_and_model_from_commit_settings_are_used() {
     assert_eq!(response.status(), StatusCode::OK);
     let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
     let decoded: ai::WriteGitCommitMessageResponse = prost::Message::decode(&body[..]).unwrap();
-    assert_eq!(decoded.commit_message, "chore: 清理旧代码");
+    assert_eq!(decoded.commit_message, "chore: remove old code");
     assert_eq!(
         provider.requests()[0].prompt.instructions,
-        "自定义提交提示词"
+        "custom commit prompt"
     );
 }
 
@@ -258,10 +258,10 @@ fn direct_commit_does_not_reuse_tab_service_forwarding() {
     ));
     assert!(
         !source.contains("tab_settings"),
-        "直连 must forward WriteGitCommitMessage to official Cursor, not TAB service_url; routing it to tab.leokun.cn produced Cursor's [unknown] HTTP 525"
+        "passthrough must forward WriteGitCommitMessage to official Cursor, not TAB service_url; routing it to tab.leokun.cn produced Cursor's [unknown] HTTP 525"
     );
     assert!(
         !source.contains("forward_to_service"),
-        "直连 must not reuse TAB public/custom service forwarding"
+        "passthrough must not reuse TAB public/custom service forwarding"
     );
 }

@@ -1,0 +1,8 @@
+{
+  "googleAccountsAndApiKeys": "Google 账号与 API 密钥",
+  "importGoogleAntigravityCredentials": "导入 Google / Antigravity 凭证",
+  "importGoogleAntigravityCredentialsDescription": "导入包含 Antigravity Token 或 Google API Key 的 JSON、TXT 或环境变量文件。",
+  "signInWithGoogleAntigravity": "使用 Google (Antigravity) 登录",
+  "signInWithGoogleAntigravityDescription": "使用 Google 账号完成 Antigravity 授权，以使用 Gemini 与 Claude 模型。",
+  "antigravityProviderDescription": "通过 Google Antigravity / Gemini API 使用混合推理与 Agent 工具。"
+}

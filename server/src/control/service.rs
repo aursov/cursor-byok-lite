@@ -931,16 +931,17 @@ fn model_discovery_url(base_url: &str) -> Result<Url> {
             "model request URL must contain a host".into(),
         ));
     }
-    // 在现有路径上追加，而不是整段替换：多数编程套餐的 API 挂在子路径下
-    // （/api/anthropic、/coding、/api/paas/v4 等），直接 set_path("/v1/models")
-    // 会把这些前缀吃掉，发现请求必然 404
+    // Append onto the existing path instead of replacing it: most coding-plan
+    // APIs hang under a subpath (/api/anthropic, /coding, /api/paas/v4, …).
+    // Calling set_path("/v1/models") would strip those prefixes and discovery
+    // would 404.
     let path = url.path().trim_end_matches('/');
     let last = path.rsplit('/').next().unwrap_or("");
     let versioned = last.len() > 1
         && last.starts_with('v')
         && last[1..].bytes().all(|byte| byte.is_ascii_digit());
     let new_path = if let Some(parent) = path.strip_suffix("/chat/completions") {
-        // 完整请求 URL：剥掉端点段（chat/completions 是两段），换成 models
+        // Full request URL: strip the endpoint segment (chat/completions is two segments) and replace with models.
         format!("{parent}/models")
     } else if let Some(parent) = path
         .strip_suffix("/responses")
@@ -951,7 +952,7 @@ fn model_discovery_url(base_url: &str) -> Result<Url> {
     } else if path.is_empty() {
         "/v1/models".to_string()
     } else if versioned {
-        // 已带版本段（/v1、/api/v3、/api/paas/v4）：只补 models
+        // Already has a version segment (/v1, /api/v3, /api/paas/v4): only append models.
         format!("{path}/models")
     } else {
         format!("{path}/v1/models")

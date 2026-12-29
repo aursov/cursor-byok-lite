@@ -22,7 +22,7 @@ pub use descriptor::{
 pub use registry::{ImportResponse, OAuthBeginResponse, OAuthPollResponse, PluginRegistry};
 pub use runtime::{PluginRuntime, PluginRuntimePhase, PluginRuntimeState, PluginRuntimeStatus};
 
-/// Windows 下阻止 Deno 子进程弹出控制台窗口(CREATE_NO_WINDOW)。
+/// On Windows, prevent the Deno subprocess from opening a console window (CREATE_NO_WINDOW).
 #[cfg(windows)]
 fn detach_console(command: &mut tokio::process::Command) {
     command.creation_flags(0x0800_0000);

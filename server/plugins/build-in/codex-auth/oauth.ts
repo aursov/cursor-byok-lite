@@ -1,6 +1,7 @@
 import type { JsonValue, PluginContext } from "cursor-byok:plugin";
 import type { OAuth2AddMethod, OAuth2Begin, OAuth2Poll } from "cursor-byok:resource";
 import { type CredentialCandidate, credentialDraft } from "./resources.ts";
+import zhCN from "./locales/zh-CN.json" with { type: "json" };
 
 const CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann";
 const DEVICE_CODE_URL = "https://auth.openai.com/api/accounts/deviceauth/usercode";
@@ -140,7 +141,7 @@ async function poll(sessionValue: JsonValue, context: PluginContext): Promise<OA
     }),
   });
   const body = parseBody(response.body);
-  // 该端点用 403/404 表示"尚未完成授权"。
+  // This endpoint uses 403/404 to mean "authorization not completed yet".
   if (response.status === 403 || response.status === 404) return { status: "pending" };
 
   const code = errorCode(body);
@@ -199,11 +200,11 @@ export const codexDeviceOAuth: OAuth2AddMethod = {
   id: "chatgpt-device",
   displayName: {
     "en-US": "Sign in with ChatGPT",
-    "zh-CN": "使用 ChatGPT 登录",
+    "zh-CN": zhCN.signInWithChatGPT,
   },
   description: {
     "en-US": "Authorize this device with OpenAI, then add the resulting ChatGPT account.",
-    "zh-CN": "在 OpenAI 完成设备授权后,自动添加对应的 ChatGPT 账号。",
+    "zh-CN": zhCN.signInWithChatGPTDescription,
   },
   begin,
   poll,

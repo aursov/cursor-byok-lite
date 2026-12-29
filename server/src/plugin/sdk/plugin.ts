@@ -5,9 +5,10 @@ export type JsonPrimitive = string | number | boolean | null;
 export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
 
 /**
- * 可本地化文本:纯字符串,或 locale → 文本 的映射
- * (如 { "zh-CN": "账号", "en-US": "Accounts" })。
- * 宿主原样透传,由界面按当前语言解析;模型名等来自上游的数据保持纯字符串。
+ * Localizable text: a plain string, or a locale → text map
+ * (e.g. { "zh-CN": "Accounts", "en-US": "Accounts" }).
+ * The host passes it through unchanged; the UI resolves it for the current language.
+ * Upstream data such as model names stays a plain string.
  */
 export type LocalizedText = string | { [locale: string]: string };
 
@@ -23,7 +24,7 @@ export type NetworkResponse = {
   body: string;
 };
 
-/** 流式响应体,按行随到随交付(用于 SSE)。 */
+/** Streaming response body, delivered line by line as it arrives (for SSE). */
 export type NetworkEventStream = {
   status: number;
   headers: Record<string, string>;
@@ -31,8 +32,9 @@ export type NetworkEventStream = {
 };
 
 /**
- * 每次能力调用收到的宿主服务。网络请求仅限 plugin.json 声明的 HTTPS 主机;
- * 宿主取消本次调用时通过 `signal` 中止。
+ * Host services received on every capability call. Network requests are limited
+ * to HTTPS hosts declared in plugin.json; the host aborts via `signal` when it
+ * cancels this call.
  */
 export type PluginContext = {
   network: {
@@ -43,8 +45,9 @@ export type PluginContext = {
 };
 
 /**
- * Provider 插件定义:一组能力实现的集合。插件不持有任何持久状态——
- * 资源与模型目录由宿主存储,每次调用所需的数据都通过参数传入。
+ * Provider plugin definition: a set of capability implementations. The plugin
+ * holds no persistent state — the host stores resources and the model catalog,
+ * and every call receives the data it needs through parameters.
  */
 export type ProviderPluginDefinition = {
   providers: ProviderSupport[];
@@ -53,7 +56,7 @@ export type ProviderPluginDefinition = {
 
 let registered: ProviderPluginDefinition | undefined;
 
-/** 注册 Provider 插件;每个插件入口只能调用一次。 */
+/** Register a Provider plugin; each plugin entry may call this only once. */
 export function defineProviderPlugin(definition: ProviderPluginDefinition): ProviderPluginDefinition {
   if (registered) throw new Error("defineProviderPlugin can only be called once");
   registered = definition;
@@ -65,7 +68,7 @@ export function __getRegisteredPlugin(): ProviderPluginDefinition {
   return registered;
 }
 
-/** 可序列化的能力摘要,宿主收集它时不调用任何能力方法。 */
+/** Serializable capability summary; the host collects it without calling any capability methods. */
 export function __descriptor(definition: ProviderPluginDefinition) {
   return {
     providers: definition.providers.map((provider) => ({

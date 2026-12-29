@@ -23,6 +23,7 @@ import {
   refreshAccount,
   RESOURCE_TYPE,
 } from "./resources.ts";
+import zhCN from "./locales/zh-CN.json" with { type: "json" };
 
 export function isQuotaError(error: string): boolean {
   const message = error.toLowerCase();
@@ -701,7 +702,7 @@ export const antigravityProvider: ProviderSupport = {
   },
   description: {
     "en-US": "Google Antigravity / Gemini model access with hybrid reasoning & agent tools.",
-    "zh-CN": "通过 Google Antigravity / Gemini API 使用混合推理与 Agent 工具。",
+    "zh-CN": zhCN.antigravityProviderDescription,
   },
   providerType: "google",
   resourceType: RESOURCE_TYPE,

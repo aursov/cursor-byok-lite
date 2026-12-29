@@ -2,6 +2,7 @@ import { defineProviderPlugin } from "cursor-byok:plugin";
 import { antigravityAuthorizationCodeOAuth } from "./oauth.ts";
 import { antigravityProvider } from "./provider.ts";
 import { credentialImport, presentAccount, refreshAccount, RESOURCE_TYPE } from "./resources.ts";
+import zhCN from "./locales/zh-CN.json" with { type: "json" };
 
 export default defineProviderPlugin({
   providers: [antigravityProvider],
@@ -9,7 +10,7 @@ export default defineProviderPlugin({
     type: RESOURCE_TYPE,
     displayName: {
       "en-US": "Google accounts & API keys",
-      "zh-CN": "Google 账号与 API 密钥",
+      "zh-CN": zhCN.googleAccountsAndApiKeys,
     },
     add: [antigravityAuthorizationCodeOAuth],
     import: credentialImport,

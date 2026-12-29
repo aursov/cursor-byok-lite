@@ -1,4 +1,4 @@
-// web.go 提供调试器只读 API、SSE 更新流和内嵌静态页面。
+// web.go serves the debugger read-only API, SSE update stream, and embedded static UI.
 package main
 
 import (
@@ -11,12 +11,13 @@ import (
 	"time"
 )
 
-// webAssets 保存无需外部文件即可启动的调试页面资源。
+// webAssets holds the debugger page resources so the server can start without extra files.
 //
 //go:embed web/*
+//go:embed web/locales/*
 var webAssets embed.FS
 
-// newUIHandler 注册只绑定本机界面的调试 API 和静态资源。
+// newUIHandler registers the localhost-only debug API and static assets.
 func (server *Server) newUIHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/status", server.handleStatus)
@@ -31,7 +32,7 @@ func (server *Server) newUIHandler() http.Handler {
 	return securityHeaders(mux)
 }
 
-// handleStatus 返回监听地址、固定上游和数据库状态。
+// handleStatus returns the listen address, fixed upstream, and database status.
 func (server *Server) handleStatus(writer http.ResponseWriter, _ *http.Request) {
 	databasePath, databaseError := server.store.status()
 	writeJSON(writer, http.StatusOK, map[string]any{
@@ -44,7 +45,7 @@ func (server *Server) handleStatus(writer http.ResponseWriter, _ *http.Request) 
 	})
 }
 
-// handleExchangeList 按可选会话标识列出请求摘要。
+// handleExchangeList lists request summaries, optionally filtered by conversation ID.
 func (server *Server) handleExchangeList(writer http.ResponseWriter, request *http.Request) {
 	conversationID := strings.TrimSpace(request.URL.Query().Get("conversation_id"))
 	summaries, err := server.store.summaries(conversationID)
@@ -55,7 +56,7 @@ func (server *Server) handleExchangeList(writer http.ResponseWriter, request *ht
 	writeJSON(writer, http.StatusOK, summaries)
 }
 
-// handleExchangeDetail 返回单条请求的完整捕获详情。
+// handleExchangeDetail returns the full captured detail for one request.
 func (server *Server) handleExchangeDetail(writer http.ResponseWriter, request *http.Request) {
 	id := strings.TrimSpace(request.PathValue("id"))
 	exchange, ok, err := server.store.get(id)
@@ -64,13 +65,13 @@ func (server *Server) handleExchangeDetail(writer http.ResponseWriter, request *
 		return
 	}
 	if !ok {
-		writeJSON(writer, http.StatusNotFound, map[string]string{"error": "请求记录不存在"})
+		writeJSON(writer, http.StatusNotFound, map[string]string{"error": "exchange not found"})
 		return
 	}
 	writeJSON(writer, http.StatusOK, exchange)
 }
 
-// handleClearExchanges 清除内存和 SQLite 中的捕获记录。
+// handleClearExchanges clears captured records from memory and SQLite.
 func (server *Server) handleClearExchanges(writer http.ResponseWriter, _ *http.Request) {
 	if err := server.clearExchanges(); err != nil {
 		writeJSON(writer, http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -79,7 +80,7 @@ func (server *Server) handleClearExchanges(writer http.ResponseWriter, _ *http.R
 	writer.WriteHeader(http.StatusNoContent)
 }
 
-// handleConversationList 返回持久化流量的会话分组。
+// handleConversationList returns conversation groups for persisted traffic.
 func (server *Server) handleConversationList(writer http.ResponseWriter, _ *http.Request) {
 	conversations, err := server.store.conversations()
 	if err != nil {
@@ -89,11 +90,11 @@ func (server *Server) handleConversationList(writer http.ResponseWriter, _ *http
 	writeJSON(writer, http.StatusOK, conversations)
 }
 
-// handleEvents 通过 SSE 推送捕获记录变化和保活心跳。
+// handleEvents pushes capture-record changes and keepalive heartbeats over SSE.
 func (server *Server) handleEvents(writer http.ResponseWriter, request *http.Request) {
 	flusher, ok := writer.(http.Flusher)
 	if !ok {
-		http.Error(writer, "当前响应不支持流式刷新", http.StatusInternalServerError)
+		http.Error(writer, "streaming flush is not supported on this response", http.StatusInternalServerError)
 		return
 	}
 	writer.Header().Set("Content-Type", "text/event-stream")
@@ -123,14 +124,14 @@ func (server *Server) handleEvents(writer http.ResponseWriter, request *http.Req
 	}
 }
 
-// writeJSON 写入统一 JSON 响应。
+// writeJSON writes a uniform JSON response.
 func writeJSON(writer http.ResponseWriter, status int, payload any) {
 	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
 	writer.WriteHeader(status)
 	_ = json.NewEncoder(writer).Encode(payload)
 }
 
-// securityHeaders 为本地调试页面添加最小浏览器安全策略。
+// securityHeaders adds a minimal browser security policy for the local debug page.
 func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		writer.Header().Set("X-Content-Type-Options", "nosniff")

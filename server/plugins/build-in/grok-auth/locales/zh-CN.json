@@ -1,0 +1,9 @@
+{
+  "grokAccounts": "Grok 账号",
+  "credits": "积分额度",
+  "importGrokCredentials": "导入 Grok 凭证",
+  "importGrokCredentialsDescription": "导入一个或多个 Grok JSON 凭证文件。",
+  "grokProviderDescription": "通过官方 Grok CLI 接口使用 SuperGrok 订阅。",
+  "signInWithXai": "使用 xAI 登录",
+  "signInWithXaiDescription": "在 xAI 完成设备授权后,自动添加对应的 Grok 账号。"
+}

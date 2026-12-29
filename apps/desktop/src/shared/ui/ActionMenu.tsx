@@ -20,7 +20,7 @@ export type ActionMenuItem =
       type: "text";
     };
 
-/** 触发器 + 动作列表的下拉菜单,用于容纳卡片上的次要操作。 */
+/** Trigger plus action list dropdown for secondary card actions. */
 export function ActionMenu({ label, items, disabled }: {
   label: string;
   items: ActionMenuItem[];

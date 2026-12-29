@@ -9,12 +9,13 @@ import {
   refreshAccount,
   RESOURCE_TYPE,
 } from "./resources.ts";
+import zhCN from "./locales/zh-CN.json" with { type: "json" };
 
 export default defineProviderPlugin({
   providers: [codexProvider],
   resources: [{
     type: RESOURCE_TYPE,
-    displayName: { "en-US": "ChatGPT accounts", "zh-CN": "ChatGPT 账号" },
+    displayName: { "en-US": "ChatGPT accounts", "zh-CN": zhCN.chatgptAccounts },
     add: [codexDeviceOAuth],
     import: credentialImport,
     present: presentAccount,

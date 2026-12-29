@@ -1,8 +1,8 @@
-// app_events.js 绑定调试器筛选、详情、暂停和布局交互事件。
+// app_events.js binds debugger filter, detail, pause, and layout interaction events.
 import { t } from "./i18n.js";
 import { currentCopyText } from "./view_helpers.js";
 
-// renderPauseState 更新暂停按钮的文本和可访问性属性。
+// renderPauseState updates the pause button text and accessibility attributes.
 export function renderPauseState(state, elements) {
   elements.pauseButton.textContent = state.paused ? "▶" : "Ⅱ";
   const actionKey = state.paused ? "actions.resume" : "actions.pause";
@@ -10,7 +10,7 @@ export function renderPauseState(state, elements) {
   elements.pauseButton.setAttribute("aria-label", t(actionKey));
 }
 
-// bindEvents 绑定调试器页面的筛选、详情、暂停和布局交互。
+// bindEvents binds filter, detail, pause, and layout interactions on the debugger page.
 export function bindEvents({ state, elements, fetchJSON, refreshList, refreshDetail, renderList, renderDetail, renderBidiMessageFilter, setConnectionState, applyLocale }) {
 elements.requestList.addEventListener("click", async (event) => {
   const row = event.target.closest("tr[data-id]");

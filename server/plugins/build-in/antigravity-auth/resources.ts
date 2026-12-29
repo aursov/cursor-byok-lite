@@ -16,6 +16,7 @@ import {
   ANTIGRAVITY_USER_AGENT,
 } from "./models.ts";
 import { CLIENT_ID, CLIENT_SECRET } from "./google_oauth.ts";
+import zhCN from "./locales/zh-CN.json" with { type: "json" };
 
 export const RESOURCE_TYPE = "antigravity-account";
 
@@ -590,12 +591,12 @@ export async function parseCredentialFiles(
 export const credentialImport: ResourceImportSupport = {
   displayName: {
     "en-US": "Import Google / Antigravity Credentials",
-    "zh-CN": "导入 Google / Antigravity 凭证",
+    "zh-CN": zhCN.importGoogleAntigravityCredentials,
   },
   description: {
     "en-US":
       "Import a JSON, TXT, or environment file containing Antigravity tokens or Google API keys.",
-    "zh-CN": "导入包含 Antigravity Token 或 Google API Key 的 JSON、TXT 或环境变量文件。",
+    "zh-CN": zhCN.importGoogleAntigravityCredentialsDescription,
   },
   accept: [".json", ".txt", ".key", ".env"],
   multiple: true,

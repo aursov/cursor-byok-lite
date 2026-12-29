@@ -1,6 +1,7 @@
 import type { JsonValue, PluginContext } from "cursor-byok:plugin";
 import type { OAuth2AddMethod, OAuth2Begin, OAuth2Poll } from "cursor-byok:resource";
 import { credentialDraft } from "./resources.ts";
+import zhCN from "./locales/zh-CN.json" with { type: "json" };
 
 const CLIENT_ID = "b1a00492-073a-47ea-816f-4c329264a828";
 const DEVICE_CODE_URL = "https://auth.x.ai/oauth2/device/code";
@@ -137,11 +138,11 @@ export const grokDeviceOAuth: OAuth2AddMethod = {
   id: "xai-device",
   displayName: {
     "en-US": "Sign in with xAI",
-    "zh-CN": "使用 xAI 登录",
+    "zh-CN": zhCN.signInWithXai,
   },
   description: {
     "en-US": "Authorize this device with xAI, then add the resulting Grok account.",
-    "zh-CN": "在 xAI 完成设备授权后,自动添加对应的 Grok 账号。",
+    "zh-CN": zhCN.signInWithXaiDescription,
   },
   begin,
   poll,

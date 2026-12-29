@@ -16,18 +16,22 @@ apps/desktop/
     ├── store.ts
     ├── generated/catalog.json
     └── locales/
+        ├── en-US.json
         ├── zh-CN.json
-        └── en-US.json
+        └── pt-BR.json
 ```
+
+Chinese copy lives only in locale JSON and other i18n data files. Do not put Han characters in `t()` sources, comments, or other source code.
 
 ## Author messages
 
-- Use the global `t()` function with a static Simplified Chinese string literal: `t("保存")`.
+- Use the global `t()` function with a static English string literal: `t("Save")`.
 - Do not import or locally declare `t`.
 - Keep calls inside render paths when the result must update after a language change. Do not translate module-level UI constants.
-- Use named placeholders with a static object: `t("第 {page} 页", { page })`.
+- Use named placeholders with a static object: `t("Page {page}", { page })`.
 - Preserve every placeholder name exactly in all translations.
 - Wrap all user-visible labels, descriptions, tooltips, empty states, validation messages, and accessibility labels. Do not wrap protocol tokens, model IDs, URLs, or product names that should remain unchanged.
+- `t()` source strings must not contain Chinese. Scanning fails the build if they do.
 
 ## Locale behavior
 
@@ -41,8 +45,8 @@ apps/desktop/
 From `apps/desktop`:
 
 1. Run `npm run i18n:scan` after adding or changing `t()` sources.
-2. Translate every empty entry in `src/i18n/locales/en-US.json`.
-3. Never edit `src/i18n/generated/catalog.json` or `zh-CN.json` manually; scanning owns them.
+2. Translate every empty entry in `src/i18n/locales/zh-CN.json` and `src/i18n/locales/pt-BR.json`.
+3. Never edit `src/i18n/generated/catalog.json` or `en-US.json` manually; scanning owns them. `en-US.json` is the source locale (identity of `t()` strings).
 4. Run `npm run check`. A normal build must fail on a missing translation or mismatched placeholder.
 
 When adding another locale, add it to the plugin's supported locales, runtime locale type and messages, locale resolver, settings options, and provide a complete locale JSON file.

@@ -1,0 +1,13 @@
+{
+  "authorizationStateMismatch": "授权状态不匹配，请返回应用后重试。",
+  "authorizationCancelled": "授权被取消。",
+  "callbackAlreadyUsed": "该授权回调已被使用。",
+  "authorizationSessionEnded": "授权会话已结束。",
+  "addResourceTimedOut": "添加资源超时，请返回应用后重试。",
+  "resource": "资源",
+  "resourceAdded": "资源添加成功",
+  "couldNotAddResource": "资源添加失败",
+  "resourceAddedDetail": "已为该插件添加资源。",
+  "tryAgain": "请返回应用后重试。",
+  "closeAndReturn": "您现在可以关闭本页面并返回 Cursor BYOK。"
+}

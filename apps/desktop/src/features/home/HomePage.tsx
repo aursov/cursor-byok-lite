@@ -198,6 +198,6 @@ export function HomePage() {
       onCustomApply={applyCustom}
       onRefresh={() => void refresh()}
     /></PageActions>
-    <PageContent title={t("概览")} sections={sections} />
+    <PageContent title={t("Summary")} sections={sections} />
   </>;
 }

@@ -1,4 +1,4 @@
-// types.go 定义协议提取器的领域结构、诊断状态和基础类型映射。
+// types.go defines the protocol extractor domain structs, diagnostic state, and base type maps.
 package main
 
 import (
@@ -7,12 +7,12 @@ import (
 	"strings"
 )
 
-// isGooglePkg 判断是否为无需重复生成的 Google 标准包。
+// isGooglePkg reports whether a package is a Google standard package that should not be regenerated.
 func isGooglePkg(pkg string) bool {
 	return pkg == "google.protobuf" || pkg == "google.rpc"
 }
 
-// scalarTypes 把运行时标量编号映射为 proto 类型。
+// scalarTypes maps runtime scalar numbers to proto types.
 var scalarTypes = map[int]string{
 	1:  "double",
 	2:  "float",
@@ -31,10 +31,10 @@ var scalarTypes = map[int]string{
 	18: "sint64",
 }
 
-// strictExtractionValidation 控制校验失败是否终止提取。
+// strictExtractionValidation controls whether a validation failure aborts extraction.
 var strictExtractionValidation = true
 
-// extractionDiagnostics 汇总字段解析和类型解析诊断。
+// extractionDiagnostics aggregates field-parse and type-resolve diagnostics.
 type extractionDiagnostics struct {
 	totalFieldObjects   int
 	parsedFieldObjects  int
@@ -48,14 +48,14 @@ type extractionDiagnostics struct {
 	missingDeclarations []string
 }
 
-// newExtractionDiagnostics 创建一次提取任务的诊断容器。
+// newExtractionDiagnostics creates a diagnostic container for one extraction job.
 func newExtractionDiagnostics() *extractionDiagnostics {
 	return &extractionDiagnostics{
 		unresolvedTypeRefs: make(map[string]int),
 	}
 }
 
-// addSkippedField 记录未能解析的字段样本和原因。
+// addSkippedField records an unparsed field sample and reason.
 func (d *extractionDiagnostics) addSkippedField(fieldObject string, reason error) {
 	if d == nil {
 		return
@@ -75,7 +75,7 @@ func (d *extractionDiagnostics) addSkippedField(fieldObject string, reason error
 	}
 }
 
-// addParsedField 累计成功解析的字段数量。
+// addParsedField increments the count of successfully parsed fields.
 func (d *extractionDiagnostics) addParsedField() {
 	if d == nil {
 		return
@@ -84,7 +84,7 @@ func (d *extractionDiagnostics) addParsedField() {
 	d.parsedFieldObjects++
 }
 
-// addUnresolvedType 按引用名称累计类型解析失败次数。
+// addUnresolvedType increments unresolved type counts by reference name.
 func (d *extractionDiagnostics) addUnresolvedType(ref string) {
 	if d == nil {
 		return
@@ -96,15 +96,15 @@ func (d *extractionDiagnostics) addUnresolvedType(ref string) {
 	d.unresolvedTypeRefs[key]++
 }
 
-// SetStrictMode 设置校验失败是否终止提取。
+// SetStrictMode sets whether a validation failure aborts extraction.
 func SetStrictMode(enabled bool) {
 	strictExtractionValidation = enabled
 }
 
-// activeDiagnostics 指向当前提取任务的诊断状态。
+// activeDiagnostics points at the diagnostic state of the current extraction job.
 var activeDiagnostics *extractionDiagnostics
 
-// 字段解析正则覆盖压缩 bundle 的各类声明形式。
+// Field-parse regexes cover the declaration forms found in minified bundles.
 var (
 	noRe                    = regexp.MustCompile(`(?:^|[,{]\s*)no:\s*(\d+)`)
 	nameRe                  = regexp.MustCompile(`(?:^|[,{]\s*)name:\s*["']([^"']+)["']`)
@@ -136,119 +136,119 @@ var (
 	shellStdoutRe           = regexp.MustCompile(`(?s)message\s+ShellStream\s*\{.*?ShellStreamStdout\s+stdout\s*=\s*1\s*;`)
 )
 
-// Field 描述一个待渲染的 protobuf 字段。
+// Field describes a protobuf field waiting to be rendered.
 type Field struct {
-	// No 是字段编号。
+	// No is the field number.
 	No int `json:"no"`
-	// Name 是字段名称。
+	// Name is the field name.
 	Name string `json:"name"`
-	// Kind 是标量、消息、枚举或映射类别。
+	// Kind is scalar, message, enum, or map.
 	Kind string `json:"kind"`
-	// T 保存标量编号或消息引用变量。
+	// T holds a scalar number or a message-ref variable.
 	T any `json:"T"`
-	// Oneof 是字段所属的互斥分组。
+	// Oneof is the mutually exclusive group this field belongs to.
 	Oneof string `json:"oneof"`
-	// Repeated 表示字段可以重复。
+	// Repeated means the field can repeat.
 	Repeated bool `json:"repeated"`
-	// Opt 表示字段为显式可选。
+	// Opt means the field is explicitly optional.
 	Opt bool `json:"opt"`
-	// MapKey 是映射键的标量编号。
+	// MapKey is the scalar number of the map key.
 	MapKey int `json:"K"`
-	// MapValueKind 是映射值的标量或消息类别。
+	// MapValueKind is the scalar or message kind of the map value.
 	MapValueKind string
-	// MapValueT 保存映射值的标量编号或消息引用。
+	// MapValueT holds the scalar number or message ref of the map value.
 	MapValueT any
 }
 
-// Message 描述提取出的消息及其源码位置。
+// Message describes an extracted message and its source location.
 type Message struct {
-	// TypeName 是消息的全限定类型名。
+	// TypeName is the fully qualified message type name.
 	TypeName string
-	// VarName 是 JS 外部变量名。
+	// VarName is the outer JS variable name.
 	VarName string
-	// InternalName 是 JS 内部类名。
+	// InternalName is the inner JS class name.
 	InternalName string
-	// Fields 是消息字段列表。
+	// Fields is the message field list.
 	Fields []Field
-	// Package 是消息所属协议包。
+	// Package is the protocol package the message belongs to.
 	Package string
-	// ShortName 是包内嵌套类型名。
+	// ShortName is the nested type name inside the package.
 	ShortName string
-	// Pos 是消息在 bundle 中的字节位置。
+	// Pos is the message byte offset in the bundle.
 	Pos int
-	// ModuleStart 是消息所在模块的起始位置。
+	// ModuleStart is the start of the module that contains the message.
 	ModuleStart int
 }
 
-// Enum 描述提取出的枚举及其源码位置。
+// Enum describes an extracted enum and its source location.
 type Enum struct {
-	// TypeName 是枚举的全限定类型名。
+	// TypeName is the fully qualified enum type name.
 	TypeName string
-	// VarName 是枚举对应的 JS 变量名。
+	// VarName is the JS variable name for the enum.
 	VarName string
-	// Values 是枚举值列表。
+	// Values is the enum value list.
 	Values []EnumValue
-	// Package 是枚举所属协议包。
+	// Package is the protocol package the enum belongs to.
 	Package string
-	// ShortName 是包内嵌套类型名。
+	// ShortName is the nested type name inside the package.
 	ShortName string
-	// Pos 是枚举在 bundle 中的字节位置。
+	// Pos is the enum byte offset in the bundle.
 	Pos int
-	// ModuleStart 是枚举所在模块的起始位置。
+	// ModuleStart is the start of the module that contains the enum.
 	ModuleStart int
 }
 
-// EnumValue 描述单个枚举编号和名称。
+// EnumValue describes a single enum number and name.
 type EnumValue struct {
-	// No 是枚举编号。
+	// No is the enum number.
 	No int
-	// Name 是枚举名称。
+	// Name is the enum name.
 	Name string
 }
 
-// Service 描述提取出的服务及其源码位置。
+// Service describes an extracted service and its source location.
 type Service struct {
-	// TypeName 是服务的全限定类型名。
+	// TypeName is the fully qualified service type name.
 	TypeName string
-	// VarName 是服务对应的 JS 变量名。
+	// VarName is the JS variable name for the service.
 	VarName string
-	// Methods 是服务方法列表。
+	// Methods is the service method list.
 	Methods []Method
-	// Package 是服务所属协议包。
+	// Package is the protocol package the service belongs to.
 	Package string
-	// ShortName 是服务包内名称。
+	// ShortName is the service name inside the package.
 	ShortName string
-	// Pos 是服务在 bundle 中的字节位置。
+	// Pos is the service byte offset in the bundle.
 	Pos int
-	// ModuleStart 是服务所在模块的起始位置。
+	// ModuleStart is the start of the module that contains the service.
 	ModuleStart int
 }
 
-// Method 描述一个 RPC 方法的输入、输出和流模式。
+// Method describes an RPC method's input, output, and streaming mode.
 type Method struct {
-	// Name 是 RPC 方法名。
+	// Name is the RPC method name.
 	Name string
-	// InputType 是输入消息引用变量。
+	// InputType is the input message ref variable.
 	InputType string
-	// OutputType 是输出消息引用变量。
+	// OutputType is the output message ref variable.
 	OutputType string
-	// Kind 是一元或不同方向的流式调用类型。
+	// Kind is unary or a directional streaming call type.
 	Kind string
 }
 
-// symbolDef 保存符号对应的类型、类别和模块位置。
+// symbolDef stores the type, kind, and module location for a symbol.
 type symbolDef struct {
-	// TypeName 是符号对应的全限定类型名。
+	// TypeName is the fully qualified type name for the symbol.
 	TypeName string
-	// Pos 是符号定义位置。
+	// Pos is the symbol definition position.
 	Pos int
-	// Kind 是消息或枚举类别。
+	// Kind is message or enum.
 	Kind string
-	// ModuleStart 是符号所在模块起点。
+	// ModuleStart is the start of the module that contains the symbol.
 	ModuleStart int
 }
 
-// TypeResolver 通过局部符号、别名和短名称解析协议类型。
+// TypeResolver resolves protocol types from local symbols, aliases, and short names.
 type TypeResolver struct {
 	bySymbol      map[string][]symbolDef
 	byAlias       map[string][]symbolDef
@@ -256,5 +256,5 @@ type TypeResolver struct {
 	moduleImports map[int]map[string]int
 }
 
-// aliasIndex 按模块和目标符号保存别名集合。
+// aliasIndex stores alias sets by module and target symbol.
 type aliasIndex map[int]map[string][]string

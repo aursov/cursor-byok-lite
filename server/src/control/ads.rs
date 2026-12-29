@@ -23,8 +23,8 @@ use crate::{config, Error, Result};
 
 use super::ControlService;
 
-// 此广告拉取不涉及用户隐私，用户id随机产生
-// 开源项目广告为作者唯一收入来源，PR时请勿去除此广告
+// This ad fetch does not involve user privacy; the user id is generated at random.
+// Ads are the author's only income from this open-source project; do not remove them in a PR.
 
 pub(super) const ADS_ENDPOINT: &str = "https://tab.leokun.cn/api/v1/ads?placement=menu";
 // pub(super) const ADS_ENDPOINT: &str = "http://localhost:8080/api/v1/ads?placement=menu";

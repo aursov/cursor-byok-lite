@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { syncTrayLocale } from "../shared/native/tray";
 import { setRuntimeLocale, type Locale } from "./runtime";
 
 export type LocalePreference = "system" | Locale;
@@ -44,6 +45,7 @@ function applyPreference(preference: LocalePreference, notify: boolean) {
   snapshot = { preference, locale };
   setRuntimeLocale(locale);
   document.documentElement.lang = locale;
+  syncTrayLocale(locale);
   if (notify && changed) listeners.forEach((listener) => listener());
 }
 

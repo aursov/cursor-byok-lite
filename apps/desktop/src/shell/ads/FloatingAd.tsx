@@ -60,8 +60,8 @@ export function FloatingAd({ ad, trigger, onClose, onAction }: FloatingAdProps) 
   >
     <div className={styles.hero}>
       <img src={ad.content.imageUrl} alt="" />
-      <span className={styles.promotionLabel}>{t("推广")}</span>
-      <button type="button" className={styles.close} aria-label={t("关闭广告")} onClick={() => { onClose(); trigger?.focus(); }}>
+      <span className={styles.promotionLabel}>{t("Sponsored")}</span>
+      <button type="button" className={styles.close} aria-label={t("Close ad")} onClick={() => { onClose(); trigger?.focus(); }}>
         <Icon icon={windowCloseIcon} size="1.1em" />
       </button>
     </div>

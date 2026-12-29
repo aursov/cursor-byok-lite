@@ -5,10 +5,10 @@ import { parse as parseJavaScript, type ParserPlugin } from "@babel/parser"
 import traverseModule from "@babel/traverse"
 import { normalizePath, type Plugin } from "vite"
 
-// @ts-expect-error - CJS/ESM 模块互操作。
+// @ts-expect-error CJS/ESM interop for @babel/traverse.
 const traverse = traverseModule.default ?? traverseModule
 
-const SOURCE_LOCALE = "zh-CN"
+const SOURCE_LOCALE = "en-US"
 const SUPPORTED_LOCALES = ["zh-CN", "en-US", "pt-BR"]
 const CHINESE_SOURCE_PATTERN = /[\u3400-\u9fff]/u
 const PLACEHOLDER_PATTERN = /\{([A-Za-z_][A-Za-z0-9_]*)\}/g
@@ -152,20 +152,20 @@ function assertUniquePlaceholders(
   )
   if (!duplicate) return
   throw new Error(
-    `[static-i18n] ${location} 重复使用占位符 {${duplicate}}：${JSON.stringify(message)}`
+    `[static-i18n] ${location} repeats placeholder {${duplicate}}: ${JSON.stringify(message)}`
   )
 }
 
 function objectParameterNames(argument: BabelArgument, location: string): string[] {
   if (argument.type !== BabelNodeType.ObjectExpression) {
-    throw new Error(`[static-i18n] ${location} 的 t params 必须是静态对象字面量`)
+    throw new Error(`[static-i18n] ${location} t() params must be a static object literal`)
   }
 
   const names: string[] = []
   for (const property of argument.properties ?? []) {
     if (property.type !== BabelNodeType.ObjectProperty || property.computed) {
       throw new Error(
-        `[static-i18n] ${location} 的 t params 不允许展开、计算属性或方法`
+        `[static-i18n] ${location} t() params cannot use spreads, computed keys, or methods`
       )
     }
     const key = property.key
@@ -176,10 +176,10 @@ function objectParameterNames(argument: BabelArgument, location: string): string
           ? key.value
           : undefined
     if (!name) {
-      throw new Error(`[static-i18n] ${location} 的 t params key 必须是静态名称`)
+      throw new Error(`[static-i18n] ${location} t() param keys must be static names`)
     }
     if (names.includes(name)) {
-      throw new Error(`[static-i18n] ${location} 的 t params 重复提供 ${name}`)
+      throw new Error(`[static-i18n] ${location} t() params repeat ${name}`)
     }
     names.push(name)
   }
@@ -194,9 +194,9 @@ function validateSourceCall(
   loc: { line: number; column: number } | null
 ): string[] {
   const location = sourceLocation(filePath, sourceRoot, loc)
-  if (!CHINESE_SOURCE_PATTERN.test(source)) {
+  if (CHINESE_SOURCE_PATTERN.test(source)) {
     throw new Error(
-      `[static-i18n] ${location} 的 t source 必须包含中文：${JSON.stringify(source)}`
+      `[static-i18n] ${location} t() source must not contain Chinese: ${JSON.stringify(source)}`
     )
   }
 
@@ -205,14 +205,14 @@ function validateSourceCall(
 
   if (!placeholders.length) {
     if (args.length !== 1) {
-      throw new Error(`[static-i18n] ${location} 的无参数消息不能传入 params`)
+      throw new Error(`[static-i18n] ${location} messages without placeholders cannot take params`)
     }
     return placeholders
   }
 
   if (args.length !== 2) {
     throw new Error(
-      `[static-i18n] ${location} 必须为占位符传入一个具名 params 对象`
+      `[static-i18n] ${location} must pass a named params object for placeholders`
     )
   }
 
@@ -221,9 +221,9 @@ function validateSourceCall(
   const extra = parameters.filter((name) => !placeholders.includes(name))
   if (missing.length || extra.length) {
     throw new Error(
-      `[static-i18n] ${location} 的 params 与占位符不一致` +
-      `${missing.length ? `，缺少：${missing.join(", ")}` : ""}` +
-      `${extra.length ? `，多余：${extra.join(", ")}` : ""}`
+        `[static-i18n] ${location} params do not match placeholders` +
+        `${missing.length ? `, missing: ${missing.join(", ")}` : ""}` +
+        `${extra.length ? `, extra: ${extra.join(", ")}` : ""}`
     )
   }
   return placeholders
@@ -307,7 +307,7 @@ function validateTranslations(
       if (!translation) {
         if (requireComplete) {
           throw new Error(
-            `[static-i18n] ${localePath}:${id} 缺少译文：${entry.source}`
+            `[static-i18n] ${localePath}:${id} missing translation: ${entry.source}`
           )
         }
         continue
@@ -318,9 +318,9 @@ function validateTranslations(
       const extra = actual.filter((name) => !entry.placeholders.includes(name))
       if (!missing.length && !extra.length) continue
       throw new Error(
-        `[static-i18n] ${localePath}:${id} 的译文占位符与 source 不一致` +
-        `${missing.length ? `，缺少：${missing.join(", ")}` : ""}` +
-        `${extra.length ? `，多余：${extra.join(", ")}` : ""}`
+        `[static-i18n] ${localePath}:${id} translation placeholders do not match source` +
+        `${missing.length ? `, missing: ${missing.join(", ")}` : ""}` +
+        `${extra.length ? `, extra: ${extra.join(", ")}` : ""}`
       )
     }
   }
@@ -372,16 +372,16 @@ function analyzeTCalls(
       const location = sourceLocation(filePath, sourceRoot, loc)
       if (callPath.scope.getBinding("t")) {
         throw new Error(
-          `[static-i18n] ${location} 的 t 是保留全局函数，请删除本地声明或 import`
+          `[static-i18n] ${location} t is a reserved global; remove the local binding or import`
         )
       }
       if (!node.arguments.length) {
-        throw new Error(`[static-i18n] ${location} 的 t 调用缺少中文 source`)
+        throw new Error(`[static-i18n] ${location} t() is missing a source string`)
       }
 
       const firstArg = node.arguments[0]
       if (firstArg.type !== BabelNodeType.StringLiteral || firstArg.value === undefined) {
-        throw new Error(`[static-i18n] ${location} 的 t source 必须是静态字符串字面量`)
+        throw new Error(`[static-i18n] ${location} t() source must be a static string literal`)
       }
       const placeholders = validateSourceCall(
         filePath,
@@ -396,7 +396,7 @@ function analyzeTCalls(
 
       const { start, end } = node.callee
       if (start == null || end == null) {
-        throw new Error(`[static-i18n] ${location} 无法定位 t 调用`)
+        throw new Error(`[static-i18n] ${location} cannot locate the t() call`)
       }
       replacements.push({ start, end })
     }

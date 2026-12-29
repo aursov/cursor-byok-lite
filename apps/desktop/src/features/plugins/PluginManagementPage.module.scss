@@ -108,7 +108,7 @@
 }
 
 
-// 主操作靠左,"更多"推到行尾,两端对齐。
+// Primary actions stay left; More is pushed to the trailing edge.
 .moreAction {
   display: flex;
   flex: 0 0 auto;
@@ -151,7 +151,7 @@
   border-radius: 999px;
 }
 
-// 反向斜纹(-45°)+ 无限反向滚动;未知总量时以 100% 宽度作不确定态。
+// Reverse stripes (-45deg) with infinite reverse motion; 100% width when total is unknown.
 .progressFill {
   height: 100%;
   background-color: var(--vscode-progressBar-background, #0e70c0);

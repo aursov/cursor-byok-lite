@@ -106,7 +106,7 @@ pub async fn update_desktop(
     get_desktop(State(service)).await
 }
 
-/// Settings view for commit message generation. Empty `model_id` means 直连
+/// Settings view for commit message generation. Empty `model_id` means passthrough
 /// (forward the original Cursor RPC). A non-empty value is a configured
 /// built-in or plugin model identifier. Empty `prompt` means "use the built-in default".
 #[derive(Serialize)]

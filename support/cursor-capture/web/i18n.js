@@ -1,74 +1,11 @@
-// i18n.js 提供协议调试器中英文消息和运行时语言切换。
+// i18n.js provides protocol debugger messages and runtime locale switching.
 const SOURCE_LOCALE = "zh-CN";
 const DEFAULT_LOCALE = "en-US";
 const STORAGE_KEY = "cursor-proxy-debugger:locale:v1";
 const SUPPORTED_LOCALES = [SOURCE_LOCALE, DEFAULT_LOCALE];
 
 const messages = {
-  "zh-CN": {
-    "app.title": "Cursor 协议调试器",
-    "status.connecting": "正在连接",
-    "status.running": "服务运行中",
-    "status.stopped": "服务已停止",
-    "actions.pause": "暂停界面更新",
-    "actions.resume": "继续界面更新",
-    "actions.clear": "清空",
-    "actions.copy": "复制",
-    "actions.copied": "已复制",
-    "language.label": "界面语言",
-    "filters.region": "请求过滤器",
-    "filters.urlPlaceholder": "过滤 URL、请求类型或状态",
-    "filters.requestIdPlaceholder": "按 Request ID 过滤",
-    "filters.conversation": "按 Conversation ID 查询",
-    "filters.allConversations": "全部会话",
-    "filters.endpoint": "接口过滤",
-    "filters.all": "全部",
-    "filters.allMessageTypes": "全部消息类型",
-    "filters.selectedMessageTypes": "已选 {count} 种消息",
-    "filters.showOptions": "显示 OPTIONS",
-    "filters.sort": "排序方向",
-    "filters.ascending": "正序",
-    "filters.descending": "倒序",
-    "count.requests": "{count} 条",
-    "groups.conversation": "会话",
-    "groups.unassigned": "未关联会话",
-    "table.url": "网址",
-    "table.message": "消息",
-    "table.method": "方法",
-    "table.status": "状态",
-    "table.response": "响应",
-    "table.duration": "耗时",
-    "empty.waitingForCursor": "等待来自 Cursor 的请求",
-    "splitter.resize": "调整详情区域高度",
-    "selection.waiting": "等待选择",
-    "selection.prompt": "选择一条请求查看详情",
-    "panel.request": "请求",
-    "panel.response": "响应",
-    "panel.requestDetails": "请求详情",
-    "panel.responseDetails": "响应详情",
-    "tabs.headers": "标头",
-    "tabs.body": "正文",
-    "tabs.frames": "帧",
-    "tabs.raw": "原始",
-    "notices.noRequest": "暂无请求内容",
-    "notices.noResponse": "暂无响应内容",
-    "notices.noContent": "暂无内容",
-    "notices.noRaw": "暂无原始数据",
-    "notices.noBody": "暂无可显示的正文",
-    "notices.noHeaders": "暂无标头",
-    "notices.noFrames": "尚未收到完整帧",
-    "notices.unknown": "未识别",
-    "notices.truncated": "原始正文已达到本地抓取上限，转发内容未被截断",
-    "connection.live": "实时连接中",
-    "connection.retrying": "实时连接正在重试",
-    "connection.refreshFailed": "刷新失败：{message}",
-    "connection.paused": "界面更新已暂停",
-    "connection.connectFailed": "连接失败：{message}",
-    "state.pending": "等待中",
-    "state.streaming": "传输中",
-    "state.completed": "已完成",
-    "state.error": "错误",
-  },
+  "zh-CN": await loadLocaleMessages(SOURCE_LOCALE),
   "en-US": {
     "app.title": "Cursor Protocol Debugger",
     "status.connecting": "Connecting",
@@ -80,6 +17,8 @@ const messages = {
     "actions.copy": "Copy",
     "actions.copied": "Copied",
     "language.label": "Interface language",
+    "language.chinese": "Chinese",
+    "language.english": "EN",
     "filters.region": "Request filters",
     "filters.urlPlaceholder": "Filter by URL, message type, or status",
     "filters.requestIdPlaceholder": "Filter by Request ID",
@@ -134,6 +73,14 @@ const messages = {
     "state.error": "Error",
   },
 };
+
+async function loadLocaleMessages(locale) {
+  const response = await fetch(new URL(`./locales/${locale}.json`, import.meta.url));
+  if (!response.ok) {
+    throw new Error(`Failed to load locale ${locale}: ${response.status}`);
+  }
+  return response.json();
+}
 
 function matchLocale(locale) {
   const normalized = String(locale || "").trim().replaceAll("_", "-").toLowerCase();

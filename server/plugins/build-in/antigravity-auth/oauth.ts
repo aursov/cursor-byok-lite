@@ -12,6 +12,7 @@ import {
   GOOGLE_TOKEN_URL,
   SCOPES,
 } from "./google_oauth.ts";
+import zhCN from "./locales/zh-CN.json" with { type: "json" };
 
 const AUTHORIZATION_LIFETIME_MS = 5 * 60 * 1000;
 
@@ -142,11 +143,11 @@ export const antigravityAuthorizationCodeOAuth: OAuth2AuthorizationCodeAddMethod
   id: "google-antigravity",
   displayName: {
     "en-US": "Sign in with Google (Antigravity)",
-    "zh-CN": "使用 Google (Antigravity) 登录",
+    "zh-CN": zhCN.signInWithGoogleAntigravity,
   },
   description: {
     "en-US": "Authorize Antigravity with your Google Account for Gemini and Claude models.",
-    "zh-CN": "使用 Google 账号完成 Antigravity 授权，以使用 Gemini 与 Claude 模型。",
+    "zh-CN": zhCN.signInWithGoogleAntigravityDescription,
   },
   begin,
   complete,

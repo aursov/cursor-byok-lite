@@ -12,10 +12,10 @@ export function commitPromptLocale(locale: Locale): CommitPromptLocale {
 export type TranslationValue = string | number;
 export type TranslationParams = Readonly<Record<string, TranslationValue>>;
 
-const sourceMessages = zhCN as Record<string, string>;
+const sourceMessages = enUS as Record<string, string>;
 const localeMessages: Record<Locale, Record<string, string>> = {
-  "zh-CN": sourceMessages,
-  "en-US": enUS as Record<string, string>,
+  "zh-CN": zhCN as Record<string, string>,
+  "en-US": sourceMessages,
   "pt-BR": ptBR as Record<string, string>,
 };
 

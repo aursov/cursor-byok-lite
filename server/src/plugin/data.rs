@@ -62,7 +62,7 @@ impl PluginDataStore {
         let _guard = lock.lock().await;
         self.write_locked(&path, key, value)
             .await
-            // 带上具体路径,Windows 上的拒绝访问才能定位到是哪一步。
+            // Include the concrete path so a Windows access-denied can be traced to the failing step.
             .map_err(|error| {
                 Error::Config(format!(
                     "plugin data write failed at {}: {error}",
@@ -71,8 +71,9 @@ impl PluginDataStore {
             })
     }
 
-    /// 全程使用同步 IO 在阻塞线程完成:tokio 异步文件的关闭是延迟的,
-    /// 替换前句柄可能仍被本进程持有;同步写入保证替换时句柄已确定关闭。
+    /// Run the whole write with sync IO on a blocking thread: tokio async file
+    /// close is deferred, so the handle may still be held by this process at
+    /// replace time; a sync write guarantees the handle is closed first.
     async fn write_locked(&self, path: &Path, key: &str, value: &serde_json::Value) -> Result<()> {
         let directory = path
             .parent()
@@ -82,8 +83,9 @@ impl PluginDataStore {
         let target = path.to_owned();
         let bytes = serde_json::to_vec_pretty(value)?;
         tokio::task::spawn_blocking(move || {
-            // Windows 上杀软或索引器会短暂锁住新建文件,任何一步都可能
-            // 拒绝访问,因此把整个序列作为一个整体重试。
+            // On Windows, antivirus or the indexer may briefly lock a newly
+            // created file, so any step can get access-denied; retry the whole
+            // sequence as one unit.
             let mut attempts = 0;
             loop {
                 match write_once(&directory, &temporary, &target, &bytes) {
@@ -141,8 +143,8 @@ impl PluginDataStore {
     }
 }
 
-/// 单次完整写入:建目录、写临时文件、落盘、原子替换。
-/// 失败时返回失败步骤的标签,供上层区分重试与报错。
+/// One complete write: create the directory, write a temp file, flush, atomically replace.
+/// On failure, return a label for the failed step so the caller can distinguish retry from error.
 fn write_once(
     directory: &Path,
     temporary: &Path,
@@ -160,7 +162,7 @@ fn write_once(
         .map_err(|error| ("sync temporary file", error))?;
     drop(file);
     let _ = set_file_permissions(temporary);
-    // Windows 的 rename 不覆盖已存在文件,先删除旧文件。
+    // Windows rename does not overwrite an existing file; delete the old file first.
     #[cfg(windows)]
     match std::fs::remove_file(target) {
         Ok(()) => {}
@@ -172,8 +174,9 @@ fn write_once(
     Ok(())
 }
 
-/// Windows 下拒绝访问(5)与共享冲突(32)通常是杀软或索引器的
-/// 瞬时锁定,值得重试;其余错误与其他平台一律直接失败。
+/// On Windows, access-denied (5) and sharing violations (32) are usually
+/// transient locks from antivirus or the indexer and are worth retrying;
+/// other errors, and all errors on other platforms, fail immediately.
 fn transient(error: &std::io::Error) -> bool {
     #[cfg(windows)]
     {
