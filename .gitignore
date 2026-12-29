@@ -17,6 +17,7 @@ node_modules
 cursor-server.tar
 /target/
 /server/target/
+/apps/desktop/src-tauri/target/
 /apps/desktop/src-tauri/gen/
 /.tauri/
 /server/*.db
