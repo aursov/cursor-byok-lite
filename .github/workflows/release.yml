@@ -68,7 +68,7 @@ jobs:
           fi
 
   publish:
-    name: Publish (${{ matrix.platform }})
+    name: Publish (${{ matrix.target || matrix.platform }})
     needs: prepare
     if: needs.prepare.outputs.should_publish == 'true'
     strategy:
@@ -76,17 +76,25 @@ jobs:
       matrix:
         include:
           - platform: linux-x86_64
+            asset: linux-x64
             os: avrea-ubuntu-22.04-2-vcpu
-            args: ""
+            args: "--bundles deb,rpm"
             target: ""
           - platform: windows-x86_64
+            asset: windows-x64
             os: avrea-windows-latest-2-vcpu
             args: "--bundles nsis"
             target: ""
           - platform: macos
+            asset: macos-intel
             os: avrea-macos-26-8-vcpu
             args: "--target x86_64-apple-darwin"
             target: "x86_64-apple-darwin"
+          - platform: macos
+            asset: macos-apple-silicon
+            os: avrea-macos-26-8-vcpu
+            args: "--target aarch64-apple-darwin"
+            target: "aarch64-apple-darwin"
 
     runs-on: ${{ matrix.os }}
 
@@ -108,6 +116,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: ". -> target"
+          key: ${{ matrix.target }}
 
       - uses: actions/setup-node@v4
         with:
@@ -126,10 +135,11 @@ jobs:
         with:
           projectPath: apps/desktop
           tagName: v__VERSION__
-          releaseName: Cursor BYOK v__VERSION__
+          releaseName: Cursor Byok Lite v__VERSION__
           releaseBody: ${{ contains(needs.prepare.outputs.version, '-') && 'Beta release. Download the installer for your platform from the assets below.' || 'Download the installer for your platform from the assets below.' }}
           releaseDraft: true
           prerelease: false
+          releaseAssetNamePattern: Cursor-Byok-Lite_[version]_${{ matrix.asset }}[setup][ext]
           args: ${{ matrix.args }}
 
       - uses: tauri-apps/tauri-action@v1
@@ -140,11 +150,25 @@ jobs:
         with:
           projectPath: apps/desktop
           tagName: v__VERSION__
-          releaseName: Cursor BYOK v__VERSION__
+          releaseName: Cursor Byok Lite v__VERSION__
           releaseBody: ${{ contains(needs.prepare.outputs.version, '-') && 'Beta release. Download the installer for your platform from the assets below.' || 'Download the installer for your platform from the assets below.' }}
           releaseDraft: true
           prerelease: false
+          releaseAssetNamePattern: Cursor-Byok-Lite_[version]_${{ matrix.asset }}[setup][ext]
           args: ${{ matrix.args }}
+
+      - name: Upload Windows portable
+        if: matrix.platform == 'windows-x86_64'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $zip = "Cursor-Byok-Lite_${env:VERSION}_${{ matrix.asset }}-portable.zip"
+          Copy-Item "target/release/cursor-byok-desktop.exe" "Cursor Byok Lite.exe"
+          Compress-Archive -Path "Cursor Byok Lite.exe" -DestinationPath $zip
+          gh release upload "v${env:VERSION}" $zip --clobber
 
   finalize:
     name: Publish GitHub Release

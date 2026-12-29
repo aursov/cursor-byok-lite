@@ -29,7 +29,7 @@ export function AppHeader({ platform, nativeDesktop }: AppHeaderProps) {
     <div className={styles.uiLayer}>
       {showMacTrafficLights && <MacTrafficLights />}
       {showNativeUi && <>
-        <div className={styles.identity} aria-label="Cursor BYOK">
+        <div className={styles.identity} aria-label="Cursor Byok Lite">
           <img src={appIcon} alt="" />
           <span>{t("Cursor Byok Lite v{version}", { version })}</span>
         </div>

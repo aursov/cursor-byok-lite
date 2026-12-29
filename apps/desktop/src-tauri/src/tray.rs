@@ -47,7 +47,7 @@ pub fn create(app: &mut App) -> tauri::Result<()> {
 
     TrayIconBuilder::with_id("main")
         .icon(tauri::include_image!("./icons/32x32.png"))
-        .tooltip("Cursor BYOK")
+        .tooltip("Cursor Byok Lite")
         .menu(&menu)
         .show_menu_on_left_click(cfg!(target_os = "macos"))
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -171,7 +171,7 @@ mod tests {
             labels_for("ru-RU").open,
             super::tray_catalog()["ru-RU"].open
         );
-        assert_eq!(labels_for("en-US").open, "Open Cursor BYOK");
+        assert_eq!(labels_for("en-US").open, "Open Cursor Byok Lite");
         assert_eq!(labels_for("fr-FR").quit, "Quit");
     }
 }

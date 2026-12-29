@@ -88,7 +88,7 @@ export function AppLifecycleSettingsCard() {
     <div className={styles.row}>
       <div>
         <strong>{t("Launch at login")}</strong>
-        <small>{t("Start Cursor BYOK automatically after signing in.")}</small>
+        <small>{t("Start Cursor Byok Lite automatically after signing in.")}</small>
       </div>
       <Switch
         checked={autostart}

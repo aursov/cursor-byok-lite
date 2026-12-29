@@ -221,11 +221,12 @@ fn decode_replay_state(signature: &str) -> Result<crate::model::ProviderReplaySt
     };
     let bytes = STANDARD.decode(encoded).map_err(|error| {
         Error::Protocol(format!(
-            "invalid Cursor BYOK replay envelope base64: {error}"
+            "invalid Cursor Byok Lite replay envelope base64: {error}"
         ))
     })?;
-    serde_json::from_slice(&bytes)
-        .map_err(|error| Error::Protocol(format!("invalid Cursor BYOK replay envelope: {error}")))
+    serde_json::from_slice(&bytes).map_err(|error| {
+        Error::Protocol(format!("invalid Cursor Byok Lite replay envelope: {error}"))
+    })
 }
 
 fn decode_tool_result(value: &Value) -> Result<ToolResultContent> {

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Minimum permissions for the Cursor BYOK main window",
+  "description": "Minimum permissions for the Cursor Byok Lite main window",
   "remote": {
     "urls": [
       "http://127.0.0.1:*",

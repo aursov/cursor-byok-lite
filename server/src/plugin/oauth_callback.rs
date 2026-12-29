@@ -275,7 +275,7 @@ fn render_page(
     let close = localized(
         locale,
         zh("closeAndReturn"),
-        "You can now close this page and return to Cursor BYOK.",
+        "You can now close this page and return to Cursor Byok Lite.",
     );
     format!(
         r#"<!doctype html>

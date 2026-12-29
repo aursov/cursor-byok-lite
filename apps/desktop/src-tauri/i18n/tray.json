@@ -1,18 +1,18 @@
 {
   "zh-CN": {
-    "open": "打开 Cursor BYOK",
+    "open": "打开 Cursor Byok Lite",
     "quit": "退出"
   },
   "en-US": {
-    "open": "Open Cursor BYOK",
+    "open": "Open Cursor Byok Lite",
     "quit": "Quit"
   },
   "pt-BR": {
-    "open": "Abrir o Cursor BYOK",
+    "open": "Abrir o Cursor Byok Lite",
     "quit": "Sair"
   },
   "ru-RU": {
-    "open": "Открыть Cursor BYOK",
+    "open": "Открыть Cursor Byok Lite",
     "quit": "Выйти"
   }
 }

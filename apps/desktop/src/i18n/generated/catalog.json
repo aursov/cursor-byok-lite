@@ -699,6 +699,18 @@
         }
       ]
     },
+    "1993567e8d826c19": {
+      "source": "Start Cursor Byok Lite automatically after signing in.",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/settings/AppLifecycleSettingsCard.tsx",
+          "line": 91,
+          "column": 17
+        }
+      ]
+    },
     "19d66a2331b54332": {
       "source": "Restore default",
       "kind": "text",
@@ -1842,18 +1854,6 @@
           "file": "features/plugins/PluginManagementPage.tsx",
           "line": 270,
           "column": 7
-        }
-      ]
-    },
-    "4c8982fbd71080ae": {
-      "source": "Start Cursor BYOK automatically after signing in.",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 91,
-          "column": 17
         }
       ]
     },
