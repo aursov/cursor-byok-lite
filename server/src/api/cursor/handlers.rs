@@ -3,7 +3,7 @@ use axum::{
     body::{to_bytes, Body, Bytes},
     extract::{DefaultBodyLimit, Extension, State},
     http::{header, HeaderMap, HeaderValue, Request, Response, StatusCode},
-    routing::{get, post},
+    routing::{any, get, post},
     Router,
 };
 use tower_http::decompression::RequestDecompressionLayer;
@@ -46,6 +46,8 @@ fn router_with_proxy(
     let free_entitlements = FreeEntitlementCache::default();
     Router::new()
         .route("/__byok-api__/healthz", get(health))
+        .route("/agent/v1/run", any(refuse_agent_websocket))
+        .route("/ws-reachability-probe", any(refuse_agent_websocket))
         .route("/agent.v1.AgentService/RunSSE", post(run_sse_handler))
         .route("/aiserver.v1.BidiService/BidiAppend", post(bidi_handler))
         .route(
@@ -169,6 +171,13 @@ fn router_with_proxy(
 
 async fn health() -> StatusCode {
     StatusCode::NO_CONTENT
+}
+
+/// Cursor 3.32+ upgrades HTTP/1.1 Agent runs to `/agent/v1/run` WebSocket and
+/// immediately falls back to `RunSSE` + `BidiAppend` when the upgrade receives
+/// HTTP 426 (`HTTP_UPGRADE_REQUIRED`).
+async fn refuse_agent_websocket() -> StatusCode {
+    StatusCode::UPGRADE_REQUIRED
 }
 
 /// `NetworkService/IsConnected` probe. Cursor's always-local extension checks
@@ -371,16 +380,23 @@ async fn buffered(request: Request<Body>) -> Result<(axum::http::request::Parts,
 fn parent_headers(headers: &HeaderMap) -> Result<Option<TransportParent>> {
     let request_id = header_text(headers, "x-parent-request-id")?;
     let tool_call_id = header_text(headers, "x-parent-agent-tool-call-id")?;
-    match (request_id, tool_call_id) {
-        (None, None) => Ok(None),
-        (Some(request_id), Some(tool_call_id)) => Ok(Some(TransportParent {
-            request_id: request_id.into(),
-            tool_call_id: tool_call_id.into(),
-        })),
-        _ => Err(crate::Error::Protocol(
-            "Cursor subagent request must include both parent headers".into(),
-        )),
-    }
+    let parent = match (request_id, tool_call_id) {
+        (None, None) => None,
+        (request_id, tool_call_id) => {
+            if request_id.is_none() || tool_call_id.is_none() {
+                tracing::warn!(
+                    parent_request_id = request_id.is_some(),
+                    parent_agent_tool_call_id = tool_call_id.is_some(),
+                    "Cursor subagent request is missing one of the parent headers"
+                );
+            }
+            Some(TransportParent {
+                request_id: request_id.map(str::to_owned),
+                tool_call_id: tool_call_id.map(str::to_owned),
+            })
+        }
+    };
+    Ok(parent)
 }
 
 fn header_text<'a>(headers: &'a HeaderMap, name: &str) -> Result<Option<&'a str>> {

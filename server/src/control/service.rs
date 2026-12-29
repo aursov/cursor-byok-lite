@@ -362,7 +362,15 @@ impl ControlService {
     }
 
     pub async fn create_models(&self, models: &[ModelConfigInput]) -> Result<Vec<ModelConfig>> {
-        self.store.create_models(models).await
+        let created = self.store.create_models(models).await?;
+        self.unhide_cursor_models_if_taken_over(
+            &created
+                .iter()
+                .map(|model| model.model_hash.clone())
+                .collect::<Vec<_>>(),
+        )
+        .await;
+        Ok(created)
     }
 
     pub async fn reorder_models(&self, model_hashes: &[String]) -> Result<Vec<ModelConfig>> {
@@ -370,7 +378,10 @@ impl ControlService {
     }
 
     pub async fn delete_model(&self, model_hash: &str) -> Result<()> {
-        self.store.delete_model(model_hash).await
+        self.store.delete_model(model_hash).await?;
+        self.unhide_cursor_models_if_taken_over(&[model_hash.to_owned()])
+            .await;
+        Ok(())
     }
 
     pub async fn update_model(
@@ -378,7 +389,21 @@ impl ControlService {
         model_hash: &str,
         input: &ModelConfigInput,
     ) -> Result<ModelConfig> {
-        self.store.update_model(model_hash, input).await
+        let updated = self.store.update_model(model_hash, input).await?;
+        self.unhide_cursor_models_if_taken_over(std::slice::from_ref(&updated.model_hash))
+            .await;
+        Ok(updated)
+    }
+
+    async fn unhide_cursor_models_if_taken_over(&self, model_hashes: &[String]) {
+        if !self.store.cursor_takeover_enabled().await.unwrap_or(false) {
+            return;
+        }
+        if let Err(error) =
+            crate::local_app::account::clear_disabled_manual_models(model_hashes).await
+        {
+            tracing::warn!(%error, "failed to clear auto-disabled manual BYOK models in Cursor state");
+        }
     }
 
     pub async fn test_model(

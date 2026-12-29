@@ -628,7 +628,7 @@ fn spawn_run_request(
         let mut checkpoint = CheckpointBuilder::new(
             dependencies.store.clone(),
             blob_sync.clone(),
-            handle.parent().map(|parent| parent.tool_call_id.clone()),
+            handle.parent().and_then(|parent| parent.tool_call_id),
             request.conversation_state.clone(),
         );
         let prepared = tokio::select! {
@@ -644,6 +644,7 @@ fn spawn_run_request(
                     blob_sync: &blob_sync,
                     context_sync: &context_sync,
                     local_rules_dir: dependencies.local_rules_dir.as_deref(),
+                    subagent_identity: handle.is_subagent(),
                 },
             ) => prepared,
         };

@@ -65,6 +65,7 @@ protoc-bin-vendored = "3"
 [dev-dependencies]
 flate2 = "1"
 tempfile = "3"
+tokio-rustls = { version = "0.26", default-features = false }
 tower = { version = "0.5", features = ["util"] }
 
 [target.'cfg(windows)'.dependencies]

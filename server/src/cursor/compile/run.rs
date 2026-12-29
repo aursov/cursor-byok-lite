@@ -52,6 +52,9 @@ pub(crate) struct PrepareDependencies<'a> {
     pub blob_sync: &'a BlobSynchronizer,
     pub context_sync: &'a RequestContextSynchronizer,
     pub local_rules_dir: Option<&'a std::path::Path>,
+    /// The transport-level parent link. Cursor can drop `subagent_type_name`
+    /// on a resume, where this is the only subagent identity left.
+    pub subagent_identity: bool,
 }
 
 pub(crate) async fn prepare(
@@ -66,6 +69,7 @@ pub(crate) async fn prepare(
         blob_sync,
         context_sync,
         local_rules_dir,
+        subagent_identity,
     } = dependencies;
     checkpoint
         .import_prefetched(&request.pre_fetched_blobs)
@@ -134,7 +138,8 @@ pub(crate) async fn prepare(
         compacting,
         background_completion,
     } = action(request)?;
-    let checkpoint_mode = if request.subagent_type_name.is_some() {
+    let is_subagent = request.subagent_type_name.is_some() || subagent_identity;
+    let checkpoint_mode = if is_subagent {
         Mode::Subagent
     } else {
         mode_from_proto(mode_number)?
@@ -325,6 +330,7 @@ pub(crate) async fn prepare(
         &request_context,
         &conversation_id,
         &model.model_id,
+        is_subagent,
         subagents_disabled,
         &subagent_model_overrides,
     );
@@ -580,6 +586,7 @@ fn exec_context(
     request_context: &pb::RequestContext,
     conversation_id: &ConversationId,
     model_id: &str,
+    is_subagent: bool,
     subagents_disabled: bool,
     overrides: &[(
         crate::model::SubagentKind,
@@ -601,7 +608,7 @@ fn exec_context(
             .unwrap_or_else(|| conversation_id.to_string()),
         default_subagent_model: model_id.into(),
         subagent_model,
-        allow_subagents: request.subagent_type_name.is_none() && !subagents_disabled,
+        allow_subagents: !is_subagent && !subagents_disabled,
         subagents_disabled,
         terminals_folder: request_context
             .env

@@ -1,5 +1,5 @@
 //! Exposes the local desktop application integration.
-mod account;
+pub(crate) mod account;
 mod ca;
 mod process;
 mod proxy;
@@ -198,6 +198,8 @@ impl CursorHarness {
             if let Some(url) = proxy.url() {
                 apply_cursor_configuration(&url).await?;
             }
+            drop(proxy);
+            self.unhide_configured_manual_models().await;
             return Ok(());
         }
         let ca = self.inner.ca.load()?;
@@ -219,7 +221,25 @@ impl CursorHarness {
             proxy.stop().await;
             return Err(error);
         }
+        drop(proxy);
+        self.unhide_configured_manual_models().await;
         Ok(())
+    }
+
+    async fn unhide_configured_manual_models(&self) {
+        let hashes = match self.inner.store.models().await {
+            Ok(models) => models
+                .into_iter()
+                .map(|model| model.model_hash)
+                .collect::<Vec<_>>(),
+            Err(error) => {
+                tracing::warn!(%error, "failed to list configured models for Cursor state cleanup");
+                return;
+            }
+        };
+        if let Err(error) = account::clear_disabled_manual_models(&hashes).await {
+            tracing::warn!(%error, "failed to clear auto-disabled manual BYOK models in Cursor state");
+        }
     }
 
     pub async fn disable(&self) -> Result<()> {

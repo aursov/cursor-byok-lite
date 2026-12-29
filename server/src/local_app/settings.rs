@@ -6,12 +6,13 @@ use serde_json::Value;
 use crate::{Error, Result};
 
 const NO_PROXY_KEY: &str = "http.noProxy";
-const KEYS: [&str; 5] = [
+const KEYS: [&str; 6] = [
     "http.proxy",
     "http.proxyKerberosServicePrincipal",
     "http.proxySupport",
     "cursor.general.disableHttp2",
     "http.experimental.systemCertificatesV2",
+    "cursor.general.disableHttp1SSE",
 ];
 
 fn path() -> Result<PathBuf> {
@@ -67,6 +68,9 @@ pub fn write_proxy_settings(proxy_url: &str) -> Result<()> {
     settings.insert(KEYS[2].into(), Value::String("on".into()));
     settings.insert(KEYS[3].into(), Value::Bool(true));
     settings.insert(KEYS[4].into(), Value::Bool(true));
+    // Keep Cursor 3.32+ on HTTP/1.1 RunSSE rather than falling back to
+    // HTTP/1.0 RunPoll which bypasses the local server.
+    settings.insert(KEYS[5].into(), Value::Bool(false));
     write(&settings)
 }
 
@@ -89,7 +93,8 @@ pub fn settings_match(proxy_url: &str) -> Result<bool> {
             && settings.get(KEYS[1]) == Some(&Value::String(proxy_url.into()))
             && settings.get(KEYS[2]) == Some(&Value::String("on".into()))
             && settings.get(KEYS[3]) == Some(&Value::Bool(true))
-            && settings.get(KEYS[4]) == Some(&Value::Bool(true)),
+            && settings.get(KEYS[4]) == Some(&Value::Bool(true))
+            && settings.get(KEYS[5]) == Some(&Value::Bool(false)),
     )
 }
 
@@ -97,7 +102,8 @@ pub fn clear_stale_managed_settings() -> Result<()> {
     let settings = read()?;
     let managed_signature = settings.get(KEYS[2]) == Some(&Value::String("on".into()))
         && settings.get(KEYS[3]) == Some(&Value::Bool(true))
-        && settings.get(KEYS[4]) == Some(&Value::Bool(true));
+        && settings.get(KEYS[4]) == Some(&Value::Bool(true))
+        && settings.get(KEYS[5]) == Some(&Value::Bool(false));
     let loopback = settings
         .get(KEYS[0])
         .and_then(Value::as_str)
