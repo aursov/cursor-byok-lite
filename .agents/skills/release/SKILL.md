@@ -69,3 +69,4 @@ After the author explicitly authorizes publication:
 3. Follow the triggered `Release desktop app` run through completion. Report the run URL and stop on failure; diagnose locally before asking the author to authorize another live attempt.
 4. Verify `v<version>` exists, is published rather than draft, has `prerelease: false`, and is the repository's Latest release.
 5. For a beta, report clearly that it is a test version even though GitHub represents it as a normal Latest Release.
+6. Do not build or upload the Windows portable zip in the automated release. `Cursor-Byok-Lite_<version>_windows-x64-portable.zip` with `Cursor-Byok-Lite.exe` is built and uploaded separately after the automated release is published.

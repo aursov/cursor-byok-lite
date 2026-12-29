@@ -184,24 +184,6 @@ jobs:
           releaseAssetNamePattern: Cursor-Byok-Lite_[version]_${{ matrix.asset }}[setup][ext]
           args: ${{ matrix.args }}
 
-      - name: Upload Windows portable
-        if: matrix.platform == 'windows-x86_64'
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ needs.prepare.outputs.version }}
-          RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
-        run: |
-          $ErrorActionPreference = "Stop"
-          $zip = "Cursor-Byok-Lite_${env:VERSION}_${{ matrix.asset }}-portable.zip"
-          Copy-Item "target/release/cursor-byok-desktop.exe" "Cursor-Byok-Lite.exe"
-          Compress-Archive -Path "Cursor-Byok-Lite.exe" -DestinationPath $zip
-          $assets = "repos/${env:GITHUB_REPOSITORY}/releases/${env:RELEASE_ID}/assets"
-          gh api "${assets}?per_page=100" --jq ".[] | select(.name == `"${zip}`") | .id" | ForEach-Object {
-            gh api --method DELETE "repos/${env:GITHUB_REPOSITORY}/releases/assets/${_}"
-          }
-          gh api --method POST -H "Content-Type: application/zip" --input $zip "https://uploads.github.com/${assets}?name=${zip}"
-
   finalize:
     name: Publish GitHub Release
     needs: [prepare, publish]
@@ -219,7 +201,6 @@ jobs:
             "Cursor-Byok-Lite_${VERSION}_linux-x64.deb" \
             "Cursor-Byok-Lite_${VERSION}_linux-x64.rpm" \
             "Cursor-Byok-Lite_${VERSION}_windows-x64-setup.exe" \
-            "Cursor-Byok-Lite_${VERSION}_windows-x64-portable.zip" \
             "Cursor-Byok-Lite_${VERSION}_macos-intel.app.tar.gz" \
             "Cursor-Byok-Lite_${VERSION}_macos-apple-silicon.app.tar.gz" | sort)
           actual=$(gh api "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}/assets?per_page=100" --jq '.[].name' | sort)

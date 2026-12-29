@@ -23,3 +23,8 @@
 - For stateful or concurrent behavior, show timing, ownership, state boundaries, and before/during/after behavior explicitly. Distinguish continuation within the same lifecycle from creation of a new lifecycle.
 - Prefer compact trees, flow diagrams, state matrices, and mappings when they communicate the structure more clearly than paragraphs.
 - Tie recommendations to the actual repository structure and code. Do not present a speculative target architecture as if it already exists.
+
+## Release
+
+- Automated GitHub Release builds Linux packages, the Windows NSIS installer, and macOS bundles through `.github/workflows/release.yml`.
+- Windows portable is outside that workflow. Build and upload `Cursor-Byok-Lite_<version>_windows-x64-portable.zip` separately; the archive contains `Cursor-Byok-Lite.exe`. Upload it only after the automated release is published, because finalize requires an exact CI asset set.
