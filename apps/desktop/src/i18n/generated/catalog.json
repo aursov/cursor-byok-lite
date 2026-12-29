@@ -3506,20 +3506,6 @@
         }
       ]
     },
-    "83669f49b4abc45c": {
-      "source": "Cursor Assistant v{version}",
-      "kind": "template",
-      "placeholders": [
-        "version"
-      ],
-      "refs": [
-        {
-          "file": "shell/AppHeader.tsx",
-          "line": 34,
-          "column": 18
-        }
-      ]
-    },
     "839076fbb08361b4": {
       "source": "Reinitialize plugins",
       "kind": "text",
@@ -5031,6 +5017,20 @@
           "file": "features/home/overview/OverviewTimeRangeFilter.tsx",
           "line": 121,
           "column": 21
+        }
+      ]
+    },
+    "bb795014b06ccf82": {
+      "source": "Cursor Byok Lite v{version}",
+      "kind": "template",
+      "placeholders": [
+        "version"
+      ],
+      "refs": [
+        {
+          "file": "shell/AppHeader.tsx",
+          "line": 34,
+          "column": 18
         }
       ]
     },
