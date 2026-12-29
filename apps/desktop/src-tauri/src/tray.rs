@@ -134,6 +134,7 @@ fn locale_from_tag(tag: &str) -> &'static str {
     match primary {
         "zh" => "zh-CN",
         "pt" => "pt-BR",
+        "ru" => "ru-RU",
         _ => "en-US",
     }
 }
@@ -148,6 +149,9 @@ mod tests {
         assert_eq!(locale_from_tag("zh_CN.UTF-8"), "zh-CN");
         assert_eq!(locale_from_tag("pt-BR"), "pt-BR");
         assert_eq!(locale_from_tag("pt_PT"), "pt-BR");
+        assert_eq!(locale_from_tag("ru"), "ru-RU");
+        assert_eq!(locale_from_tag("ru-RU"), "ru-RU");
+        assert_eq!(locale_from_tag("ru_RU.UTF-8"), "ru-RU");
         assert_eq!(locale_from_tag("en-US"), "en-US");
         assert_eq!(locale_from_tag("de-DE"), "en-US");
         assert_eq!(locale_from_tag(""), "en-US");
@@ -162,6 +166,10 @@ mod tests {
         assert_eq!(
             labels_for("pt-BR").quit,
             super::tray_catalog()["pt-BR"].quit
+        );
+        assert_eq!(
+            labels_for("ru-RU").open,
+            super::tray_catalog()["ru-RU"].open
         );
         assert_eq!(labels_for("en-US").open, "Open Cursor BYOK");
         assert_eq!(labels_for("fr-FR").quit, "Quit");

@@ -129,7 +129,7 @@ export function SettingsPage() {
           <div className={styles.settingRow}>
             <div>
               <strong>{t("Display language")}</strong>
-              <small>{t("Uses the operating system language by default; unsupported languages fall back to English. Current: {language}", { language: locale === "zh-CN" ? t("Simplified Chinese") : locale === "pt-BR" ? "Português (Brasil)" : "English" })}</small>
+              <small>{t("Uses the operating system language by default; unsupported languages fall back to English. Current: {language}", { language: locale === "zh-CN" ? t("Simplified Chinese") : locale === "pt-BR" ? "Português (Brasil)" : locale === "ru-RU" ? "Русский" : "English" })}</small>
             </div>
             <div className={styles.languageControl}>
               <Select
@@ -140,6 +140,7 @@ export function SettingsPage() {
                   { value: "zh-CN", label: t("Simplified Chinese") },
                   { value: "en-US", label: "English" },
                   { value: "pt-BR", label: "Português (Brasil)" },
+                  { value: "ru-RU", label: "Русский" },
                 ]}
                 onChange={(value) => setLocalePreference(value as LocalePreference)}
               />

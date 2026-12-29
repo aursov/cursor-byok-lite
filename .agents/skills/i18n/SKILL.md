@@ -18,7 +18,8 @@ apps/desktop/
     └── locales/
         ├── en-US.json
         ├── zh-CN.json
-        └── pt-BR.json
+        ├── pt-BR.json
+        └── ru-RU.json
 ```
 
 Chinese copy lives only in locale JSON and other i18n data files. Do not put Han characters in `t()` sources, comments, or other source code.
@@ -45,7 +46,7 @@ Chinese copy lives only in locale JSON and other i18n data files. Do not put Han
 From `apps/desktop`:
 
 1. Run `npm run i18n:scan` after adding or changing `t()` sources.
-2. Translate every empty entry in `src/i18n/locales/zh-CN.json` and `src/i18n/locales/pt-BR.json`.
+2. Translate every empty entry in `src/i18n/locales/zh-CN.json`, `src/i18n/locales/pt-BR.json`, and `src/i18n/locales/ru-RU.json`.
 3. Never edit `src/i18n/generated/catalog.json` or `en-US.json` manually; scanning owns them. `en-US.json` is the source locale (identity of `t()` strings).
 4. Run `npm run check`. A normal build must fail on a missing translation or mismatched placeholder.
 

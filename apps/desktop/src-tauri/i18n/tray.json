@@ -10,5 +10,9 @@
   "pt-BR": {
     "open": "Abrir o Cursor BYOK",
     "quit": "Sair"
+  },
+  "ru-RU": {
+    "open": "Открыть Cursor BYOK",
+    "quit": "Выйти"
   }
 }
