@@ -33,9 +33,8 @@ struct TrayLabelSet {
 
 fn tray_catalog() -> &'static HashMap<String, TrayLabelSet> {
     static CATALOG: OnceLock<HashMap<String, TrayLabelSet>> = OnceLock::new();
-    CATALOG.get_or_init(|| {
-        serde_json::from_str(include_str!("../i18n/tray.json")).expect("tray i18n")
-    })
+    CATALOG
+        .get_or_init(|| serde_json::from_str(include_str!("../i18n/tray.json")).expect("tray i18n"))
 }
 
 pub fn create(app: &mut App) -> tauri::Result<()> {
@@ -156,8 +155,14 @@ mod tests {
 
     #[test]
     fn labels_follow_resolved_locale() {
-        assert_eq!(labels_for("zh-CN").open, super::tray_catalog()["zh-CN"].open);
-        assert_eq!(labels_for("pt-BR").quit, super::tray_catalog()["pt-BR"].quit);
+        assert_eq!(
+            labels_for("zh-CN").open,
+            super::tray_catalog()["zh-CN"].open
+        );
+        assert_eq!(
+            labels_for("pt-BR").quit,
+            super::tray_catalog()["pt-BR"].quit
+        );
         assert_eq!(labels_for("en-US").open, "Open Cursor BYOK");
         assert_eq!(labels_for("fr-FR").quit, "Quit");
     }

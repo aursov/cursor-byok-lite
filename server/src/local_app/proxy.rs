@@ -1,5 +1,5 @@
 //! Configures the local application proxy.
-use std::{net::SocketAddr, sync::Arc};
+use std::net::SocketAddr;
 
 use hudsucker::{
     certificate_authority::RcgenAuthority,
@@ -9,12 +9,7 @@ use hudsucker::{
 };
 use tokio::{net::TcpListener, sync::oneshot, task::JoinHandle};
 
-use parking_lot::RwLock;
-
-use crate::{
-    api::cursor::proxy::UPSTREAM_URL_HEADER, cursor::services::tab::is_tab_path, store::TabMode,
-    Error, Result,
-};
+use crate::{api::cursor::proxy::UPSTREAM_URL_HEADER, Error, Result};
 
 use super::ca::LoadedCa;
 
@@ -46,7 +41,6 @@ impl ProxyRuntime {
         backend: SocketAddr,
         ca: LoadedCa,
         requested_port: u16,
-        tab_mode: Arc<RwLock<TabMode>>,
     ) -> Result<(String, u16)> {
         if let Some(url) = self.url() {
             return Ok((url, self.port.unwrap_or_default()));
@@ -59,7 +53,7 @@ impl ProxyRuntime {
             .with_listener(listener)
             .with_ca(authority)
             .with_rustls_connector(aws_lc_rs::default_provider())
-            .with_http_handler(CursorRelay { backend, tab_mode })
+            .with_http_handler(CursorRelay { backend })
             .with_graceful_shutdown(async move {
                 let _ = done.await;
             })
@@ -103,7 +97,6 @@ async fn bind_proxy_listener(requested_port: u16) -> Result<TcpListener> {
 #[derive(Clone)]
 struct CursorRelay {
     backend: SocketAddr,
-    tab_mode: Arc<RwLock<TabMode>>,
 }
 
 impl HttpHandler for CursorRelay {
@@ -125,8 +118,7 @@ impl HttpHandler for CursorRelay {
                 .expect("static 426 response");
             return response.into();
         }
-        let locally_routed = should_route_locally(original.path(), *self.tab_mode.read());
-        if is_cursor_host(host) && locally_routed {
+        if is_cursor_host(host) && is_local_path(original.path()) {
             if let Ok(value) = original.to_string().parse() {
                 request.headers_mut().insert(UPSTREAM_URL_HEADER, value);
             }
@@ -209,10 +201,6 @@ pub(crate) fn is_refused_websocket_path(path: &str) -> bool {
     matches!(path, "/agent/v1/run" | "/ws-reachability-probe")
 }
 
-fn should_route_locally(path: &str, tab_mode: TabMode) -> bool {
-    is_local_path(path) || (is_tab_path(path) && tab_mode != TabMode::Direct)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -239,6 +227,33 @@ mod tests {
     }
 
     #[test]
+    fn tab_paths_are_not_routed_locally() {
+        for path in [
+            "/aiserver.v1.AiService/StreamCpp",
+            "/aiserver.v1.AiService/StreamNextCursorPrediction",
+            "/aiserver.v1.AiService/GetCppEditClassification",
+            "/aiserver.v1.AiService/RefreshTabContext",
+            "/aiserver.v1.AiService/CppConfig",
+            "/aiserver.v1.AiService/CppEditHistoryStatus",
+            "/aiserver.v1.AiService/CppAppend",
+            "/aiserver.v1.AiService/CppEditHistoryAppend",
+            "/aiserver.v1.AiService/ReportAiCodeChangeMetrics",
+            "/aiserver.v1.AiService/WriteGitBranchName",
+            "/aiserver.v1.CppService/AvailableModels",
+            "/aiserver.v1.CppService/RecordCppFate",
+            "/aiserver.v1.FileSyncService/FSSyncFile",
+            "/aiserver.v1.FileSyncService/FSIsEnabledForUser",
+            "/aiserver.v1.FileSyncService/FSConfig",
+            "/aiserver.v1.FileSyncService/FSUploadFile",
+        ] {
+            assert!(
+                !is_local_path(path),
+                "{path} must reach official Cursor TAB"
+            );
+        }
+    }
+
+    #[test]
     fn agent_websocket_paths_are_refused() {
         assert!(is_refused_websocket_path("/agent/v1/run"));
         assert!(is_refused_websocket_path("/ws-reachability-probe"));
@@ -247,6 +262,8 @@ mod tests {
 
     #[tokio::test]
     async fn agent_websocket_upgrade_is_refused_with_426_over_tls_tunnel() {
+        use std::sync::Arc;
+
         use hudsucker::rustls::{pki_types::ServerName, ClientConfig, RootCertStore};
         use rcgen::{BasicConstraints, CertificateParams, IsCa, Issuer, KeyPair};
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -261,9 +278,8 @@ mod tests {
             issuer: Issuer::new(params, key),
         };
         let mut proxy = ProxyRuntime::default();
-        let mode = Arc::new(RwLock::new(TabMode::Direct));
         let backend = SocketAddr::from(([127, 0, 0, 1], 1));
-        let (_, port) = proxy.start(backend, ca, 0, mode).await.unwrap();
+        let (_, port) = proxy.start(backend, ca, 0).await.unwrap();
 
         for path in ["/agent/v1/run", "/ws-reachability-probe"] {
             let mut tunnel = tokio::net::TcpStream::connect(("127.0.0.1", port))

@@ -50,8 +50,6 @@ pub async fn write_git_commit_message(
 ) -> Result<Response<Body>> {
     let settings = registry.store().commit_settings().await?;
     if settings.is_direct() {
-        // Official Cursor only. TAB `service_url()` points at tab.leokun.cn by
-        // default; that host returns Cloudflare 525 for this RPC.
         return proxy::forward(Extension(upstream), request).await;
     }
     generate_local(&registry, request, settings).await
@@ -381,7 +379,10 @@ mod tests {
     #[test]
     fn cleaning_strips_fences_and_prefixes() {
         let raw = "```\nCommit message: fix: repair login timeout\n```";
-        assert_eq!(clean_generated_commit_message(raw), "fix: repair login timeout");
+        assert_eq!(
+            clean_generated_commit_message(raw),
+            "fix: repair login timeout"
+        );
     }
 
     #[test]

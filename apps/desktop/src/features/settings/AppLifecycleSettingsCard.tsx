@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import {
-  currentAppVersion,
   hasDockVisibilitySetting,
   hasNativeAppLifecycle,
   readAutostart,
@@ -9,8 +8,6 @@ import {
   writeDockIconVisibility,
   writeSilentStart,
 } from "../../shared/native/appLifecycle";
-import { updateStore, useUpdateStore } from "../../shared/store/updateStore";
-import { Button } from "../../shared/ui/Button";
 import { Switch } from "../../shared/ui/Switch";
 import { TitledCard } from "../../shared/ui/TitledCard";
 import { useMessage } from "../../shared/ui/message";
@@ -20,8 +17,6 @@ export function AppLifecycleSettingsCard() {
   const message = useMessage();
   const native = hasNativeAppLifecycle();
   const dockVisibilitySetting = hasDockVisibilitySetting();
-  const { availableVersion, checking, installing } = useUpdateStore();
-  const [version, setVersion] = useState("…");
   const [autostart, setAutostart] = useState(false);
   const [loadingAutostart, setLoadingAutostart] = useState(native);
   const [silentStart, setSilentStart] = useState(false);
@@ -30,7 +25,6 @@ export function AppLifecycleSettingsCard() {
 
   useEffect(() => {
     let disposed = false;
-    void currentAppVersion().then((next) => { if (!disposed) setVersion(next); });
     if (native) {
       void readAutostart()
         .then((enabled) => { if (!disposed) setAutostart(enabled); })
@@ -90,25 +84,6 @@ export function AppLifecycleSettingsCard() {
     }
   };
 
-  const checkUpdate = async () => {
-    try {
-      const nextVersion = await updateStore.check();
-      message(nextVersion ? t("Version {version} is available", { version: nextVersion }) : t("You're up to date"));
-    } catch (cause) {
-      const error = cause instanceof Error ? cause.message : String(cause);
-      message(t("Failed to check for updates: {error}", { error }));
-    }
-  };
-
-  const updateNow = async () => {
-    try {
-      await updateStore.install();
-    } catch (cause) {
-      const error = cause instanceof Error ? cause.message : String(cause);
-      message(t("Failed to install update: {error}", { error }));
-    }
-  };
-
   return <TitledCard title={t("Application")}>
     <div className={styles.row}>
       <div>
@@ -146,21 +121,5 @@ export function AppLifecycleSettingsCard() {
         onChange={(visible) => void toggleDockIcon(visible)}
       />
     </div>}
-    <div className={styles.row}>
-      <div>
-        <strong>{t("Software updates")}</strong>
-        <small>{availableVersion
-          ? t("Version {version} is ready to install", { version: availableVersion })
-          : t("Current version {version}", { version })}</small>
-      </div>
-      {availableVersion
-        ? <Button size="small" variant="primary" disabled={installing} onClick={() => void updateNow()}>
-            {installing ? t("Installing…") : t("Download and install")}
-            <span className={styles.updateDot} aria-hidden="true" />
-          </Button>
-        : <Button size="small" disabled={!native || checking} onClick={() => void checkUpdate()}>
-            {checking ? t("Checking…") : t("Check for updates")}
-          </Button>}
-    </div>
   </TitledCard>;
 }

@@ -80,7 +80,8 @@ fn show_fatal_dialog(details: &str, log_directory: Option<&std::path::Path>) {
         ),
         None => "Logging also failed to initialize, so no log file was created.".to_owned(),
     };
-    let description = format!("Cursor BYOK failed to start.\n\nError:\n{details}\n\n{log_guidance}");
+    let description =
+        format!("Cursor BYOK failed to start.\n\nError:\n{details}\n\n{log_guidance}");
 
     let _ = MessageDialog::new()
         .set_level(MessageLevel::Error)

@@ -195,8 +195,6 @@ pub fn run() -> ExitCode {
     let app = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             open_terminal_with_command,
-            crate::update::check_portable_update,
-            crate::update::install_portable_update,
             crate::tray::set_tray_locale,
         ])
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
@@ -206,8 +204,6 @@ pub fn run() -> ExitCode {
         }))
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             app.handle().plugin(tauri_plugin_autostart::init(
                 tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -265,7 +261,6 @@ pub fn run() -> ExitCode {
             } else {
                 open_main_window(app.handle())?;
             }
-            crate::update::signal_ready_if_requested()?;
             Ok(())
         })
         .build(tauri::generate_context!());

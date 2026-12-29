@@ -1,8 +1,28 @@
-# cursor-byok-lite
+# Cursor Byok Lite
 
 Local gateway for Cursor. The gateway, API keys, and settings stay on this machine. Model requests go to the OpenAI- or Anthropic-compatible APIs you configure.
 
 ![Overview](./images/en-home-1.png)
+
+## Differences from leokun's cursor-byok
+
+This fork does not contact leokun.
+
+The original defaulted TAB to `tab.leokun.cn`. That relay forwarded TAB and FileSync, including the Cursor `Authorization` token, to leokun's server. Opening or focusing the UI also fetched ads from the same host (installation ID, OS, app version, locale). The menu opened `docs.leokun.cn`, and the app checked `github.com/leookun/cursor-byok/releases` for updates.
+
+```text
+original:
+  takeover + TAB public ──► tab.leokun.cn   (TAB, FileSync, Cursor token)
+  UI open/focus         ──► tab.leokun.cn   ads
+  User guide            ──► docs.leokun.cn
+  start/focus           ──► GitHub updater
+
+this fork:
+  Cursor TAB            ──► api2.cursor.sh  (signed-in Cursor account only)
+  UI                    ──► local /__byok-api__
+```
+
+There is no public or custom TAB relay, no ads, no leokun docs link, and no in-app updater. A local injected Cursor account cannot serve TAB.
 
 ## Start
 
@@ -34,11 +54,7 @@ make dev-desktop
 
 ## TAB
 
-Tab completion uses a separate TAB service. In **System settings → TAB settings**:
-
-- **Use public service** — default
-- **Direct** — official TAB for the current Cursor account
-- **Custom** — your own TAB server address
+Tab completion uses official Cursor TAB for the current Cursor account. A local injected account cannot serve TAB.
 
 ## Repository
 

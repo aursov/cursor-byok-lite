@@ -7,7 +7,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 100,
+          "line": 91,
           "column": 38
         }
       ]
@@ -21,16 +21,6 @@
           "file": "features/settings/CommitSettingsCard.tsx",
           "line": 59,
           "column": 63
-        },
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 31,
-          "column": 35
-        },
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 59,
-          "column": 41
         }
       ]
     },
@@ -306,12 +296,12 @@
         },
         {
           "file": "shell/AppLayout.tsx",
-          "line": 270,
+          "line": 71,
           "column": 64
         },
         {
           "file": "shell/AppLayout.tsx",
-          "line": 270,
+          "line": 71,
           "column": 130
         }
       ]
@@ -325,56 +315,6 @@
           "file": "features/models/CursorModelEditor.tsx",
           "line": 171,
           "column": 162
-        }
-      ]
-    },
-    "0f7d4664a9bcd28a": {
-      "source": "Reason (optional)",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "shell/AppLayout.tsx",
-          "line": 256,
-          "column": 16
-        }
-      ]
-    },
-    "0f964a49d61e3fe1": {
-      "source": "Choose how Cursor connects to TAB endpoints.",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 52,
-          "column": 21
-        }
-      ]
-    },
-    "101e84c195957683": {
-      "source": "Failed to check for updates: {error}",
-      "kind": "template",
-      "placeholders": [
-        "error"
-      ],
-      "refs": [
-        {
-          "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 99,
-          "column": 15
-        }
-      ]
-    },
-    "10780280bdb0d78a": {
-      "source": "Software updates",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 151,
-          "column": 18
         }
       ]
     },
@@ -397,12 +337,12 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 248,
+          "line": 214,
           "column": 22
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 254,
+          "line": 220,
           "column": 26
         }
       ]
@@ -465,18 +405,6 @@
         }
       ]
     },
-    "13690808199d1d28": {
-      "source": "TAB settings saved",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/SettingsPage.tsx",
-          "line": 149,
-          "column": 15
-        }
-      ]
-    },
     "13ce492397287fbd": {
       "source": "Only request, response, and trace attachments are deleted; call summaries, metrics, and configuration are kept.",
       "kind": "text",
@@ -484,7 +412,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 159,
+          "line": 126,
           "column": 7
         }
       ]
@@ -520,7 +448,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 158,
+          "line": 125,
           "column": 7
         }
       ]
@@ -581,13 +509,8 @@
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 180,
+          "line": 147,
           "column": 136
-        },
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 37,
-          "column": 106
         },
         {
           "file": "shared/ui/Modal.tsx",
@@ -653,7 +576,7 @@
       "refs": [
         {
           "file": "shared/api.ts",
-          "line": 461,
+          "line": 453,
           "column": 21
         }
       ]
@@ -722,18 +645,13 @@
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 179,
+          "line": 146,
           "column": 81
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 298,
+          "line": 264,
           "column": 22
-        },
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 36,
-          "column": 66
         },
         {
           "file": "shared/ui/ConfirmDialog.tsx",
@@ -744,16 +662,6 @@
           "file": "shared/ui/Modal.tsx",
           "line": 42,
           "column": 200
-        },
-        {
-          "file": "shell/AppLayout.tsx",
-          "line": 238,
-          "column": 20
-        },
-        {
-          "file": "shell/AppLayout.tsx",
-          "line": 249,
-          "column": 20
         }
       ]
     },
@@ -812,23 +720,6 @@
           "file": "features/home/charts/DailyTokenUsageChart.tsx",
           "line": 146,
           "column": 15
-        }
-      ]
-    },
-    "1b9f384c1436f607": {
-      "source": "Unread",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "shell/ads/AdMenu.tsx",
-          "line": 72,
-          "column": 99
-        },
-        {
-          "file": "shell/AppLayout.tsx",
-          "line": 204,
-          "column": 67
         }
       ]
     },
@@ -916,7 +807,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 125,
+          "line": 116,
           "column": 15
         }
       ]
@@ -1012,7 +903,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 283,
+          "line": 249,
           "column": 144
         }
       ]
@@ -1026,18 +917,6 @@
           "file": "features/home/overview/OverviewTimeRangeFilter.tsx",
           "line": 122,
           "column": 74
-        }
-      ]
-    },
-    "22d7a3a1ec2eadac": {
-      "source": "Open tutorial",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "shell/AppLayout.tsx",
-          "line": 239,
-          "column": 21
         }
       ]
     },
@@ -1099,13 +978,8 @@
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 180,
+          "line": 147,
           "column": 121
-        },
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 37,
-          "column": 91
         }
       ]
     },
@@ -1203,7 +1077,7 @@
       "refs": [
         {
           "file": "shell/AppLayout.tsx",
-          "line": 80,
+          "line": 35,
           "column": 47
         }
       ]
@@ -1237,7 +1111,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 234,
+          "line": 200,
           "column": 78
         }
       ]
@@ -1249,7 +1123,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 308,
+          "line": 274,
           "column": 42
         }
       ]
@@ -1488,20 +1362,8 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 256,
+          "line": 222,
           "column": 43
-        }
-      ]
-    },
-    "3a66da8b9b82ed58": {
-      "source": "This will open the tutorial in your system browser. Continue?",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "shell/AppLayout.tsx",
-          "line": 243,
-          "column": 11
         }
       ]
     },
@@ -1558,7 +1420,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 274,
+          "line": 240,
           "column": 40
         }
       ]
@@ -1718,7 +1580,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 279,
+          "line": 245,
           "column": 26
         }
       ]
@@ -1771,7 +1633,7 @@
       "refs": [
         {
           "file": "shell/AppLayout.tsx",
-          "line": 190,
+          "line": 40,
           "column": 54
         }
       ]
@@ -1820,13 +1682,8 @@
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 183,
+          "line": 150,
           "column": 82
-        },
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 40,
-          "column": 98
         }
       ]
     },
@@ -1853,7 +1710,7 @@
       "refs": [
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 128,
+          "line": 103,
           "column": 17
         }
       ]
@@ -1867,18 +1724,6 @@
           "file": "features/models/CursorSettingsPage.tsx",
           "line": 330,
           "column": 14
-        }
-      ]
-    },
-    "4822c187e6783f4d": {
-      "source": "The original endpoint path is appended to this service address.",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 68,
-          "column": 21
         }
       ]
     },
@@ -1942,16 +1787,6 @@
           "file": "features/settings/ProxySettingsCard.tsx",
           "line": 46,
           "column": 177
-        },
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 32,
-          "column": 12
-        },
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 60,
-          "column": 41
         }
       ]
     },
@@ -1962,7 +1797,7 @@
       "refs": [
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 59,
+          "line": 53,
           "column": 25
         }
       ]
@@ -2003,28 +1838,6 @@
         }
       ]
     },
-    "4c347bb577fb7426": {
-      "source": "TAB service address",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 67,
-          "column": 22
-        },
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 73,
-          "column": 25
-        },
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 84,
-          "column": 20
-        }
-      ]
-    },
     "4c8982fbd71080ae": {
       "source": "Start Cursor BYOK automatically after signing in.",
       "kind": "text",
@@ -2032,7 +1845,7 @@
       "refs": [
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 116,
+          "line": 91,
           "column": 17
         }
       ]
@@ -2251,18 +2064,6 @@
         }
       ]
     },
-    "530bcc355f0a3cd6": {
-      "source": "Installing…",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 158,
-          "column": 27
-        }
-      ]
-    },
     "532eaabd9574880d": {
       "source": "Test",
       "kind": "text",
@@ -2304,7 +2105,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 189,
+          "line": 156,
           "column": 21
         }
       ]
@@ -2340,18 +2141,6 @@
           "file": "features/plugins/PluginResourcePanels.tsx",
           "line": 304,
           "column": 18
-        }
-      ]
-    },
-    "56970699d6b9e78d": {
-      "source": "TAB settings",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 44,
-          "column": 90
         }
       ]
     },
@@ -2444,20 +2233,6 @@
         }
       ]
     },
-    "596380cb6aa386c2": {
-      "source": "Version {version} is available",
-      "kind": "template",
-      "placeholders": [
-        "version"
-      ],
-      "refs": [
-        {
-          "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 96,
-          "column": 29
-        }
-      ]
-    },
     "59f03d642b41e22f": {
       "source": "Request",
       "kind": "text",
@@ -2467,20 +2242,6 @@
           "file": "features/calls/CallDetails.tsx",
           "line": 54,
           "column": 32
-        }
-      ]
-    },
-    "5b8c83cd899ddd10": {
-      "source": "Current version {version}",
-      "kind": "template",
-      "placeholders": [
-        "version"
-      ],
-      "refs": [
-        {
-          "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 154,
-          "column": 13
         }
       ]
     },
@@ -2548,7 +2309,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 156,
+          "line": 123,
           "column": 45
         }
       ]
@@ -2637,7 +2398,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 100,
+          "line": 91,
           "column": 68
         }
       ]
@@ -2649,7 +2410,7 @@
       "refs": [
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 140,
+          "line": 115,
           "column": 17
         }
       ]
@@ -2661,7 +2422,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 177,
+          "line": 144,
           "column": 26
         }
       ]
@@ -2673,7 +2434,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 299,
+          "line": 265,
           "column": 23
         }
       ]
@@ -2762,7 +2523,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 238,
+          "line": 204,
           "column": 21
         }
       ]
@@ -2776,7 +2537,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 249,
+          "line": 215,
           "column": 21
         }
       ]
@@ -2880,7 +2641,7 @@
       "refs": [
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 72,
+          "line": 66,
           "column": 25
         }
       ]
@@ -2919,28 +2680,6 @@
         }
       ]
     },
-    "6b2d7e83eefc41b8": {
-      "source": "TAB connection",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 51,
-          "column": 22
-        },
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 56,
-          "column": 24
-        },
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 80,
-          "column": 20
-        }
-      ]
-    },
     "6b6a8270dd7de1da": {
       "source": "Clear scope",
       "kind": "text",
@@ -2948,7 +2687,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 306,
+          "line": 272,
           "column": 24
         }
       ]
@@ -3091,7 +2830,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 274,
+          "line": 240,
           "column": 60
         }
       ]
@@ -3182,12 +2921,12 @@
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 318,
+          "line": 284,
           "column": 30
         },
         {
           "file": "shell/AppLayout.tsx",
-          "line": 78,
+          "line": 33,
           "column": 29
         }
       ]
@@ -3211,7 +2950,7 @@
       "refs": [
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 85,
+          "line": 79,
           "column": 25
         }
       ]
@@ -3300,7 +3039,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 241,
+          "line": 207,
           "column": 43
         }
       ]
@@ -3332,34 +3071,6 @@
         }
       ]
     },
-    "7bda976b79329bd1": {
-      "source": "Version {version} is ready to install",
-      "kind": "template",
-      "placeholders": [
-        "version"
-      ],
-      "refs": [
-        {
-          "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 153,
-          "column": 13
-        }
-      ]
-    },
-    "7c6a9cd24fd643a2": {
-      "source": "Failed to install update: {error}",
-      "kind": "template",
-      "placeholders": [
-        "error"
-      ],
-      "refs": [
-        {
-          "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 108,
-          "column": 15
-        }
-      ]
-    },
     "7ce3ea7e4614ca63": {
       "source": "Use the desktop app to copy to the system clipboard",
       "kind": "text",
@@ -3367,7 +3078,7 @@
       "refs": [
         {
           "file": "shared/api.ts",
-          "line": 532,
+          "line": 514,
           "column": 43
         }
       ]
@@ -3401,12 +3112,12 @@
       "refs": [
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 115,
+          "line": 90,
           "column": 18
         },
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 121,
+          "line": 96,
           "column": 16
         }
       ]
@@ -3477,7 +3188,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 283,
+          "line": 249,
           "column": 31
         }
       ]
@@ -3501,7 +3212,7 @@
       "refs": [
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 72,
+          "line": 66,
           "column": 53
         }
       ]
@@ -3525,7 +3236,7 @@
       "refs": [
         {
           "file": "shell/AppLayout.tsx",
-          "line": 75,
+          "line": 30,
           "column": 44
         }
       ]
@@ -3624,30 +3335,18 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 71,
+          "line": 62,
           "column": 46
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 201,
+          "line": 168,
           "column": 22
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 216,
+          "line": 183,
           "column": 58
-        }
-      ]
-    },
-    "86a2a9ba70bc0260": {
-      "source": "User guide",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "shell/AppLayout.tsx",
-          "line": 81,
-          "column": 48
         }
       ]
     },
@@ -3692,7 +3391,7 @@
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 241,
+          "line": 207,
           "column": 27
         }
       ]
@@ -3734,18 +3433,6 @@
         {
           "file": "features/plugins/PluginResourcePanels.tsx",
           "line": 452,
-          "column": 14
-        }
-      ]
-    },
-    "884c5c742dab1dc5": {
-      "source": "Do not show this ad again",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "shell/AppLayout.tsx",
-          "line": 248,
           "column": 14
         }
       ]
@@ -3984,12 +3671,12 @@
       "refs": [
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 127,
+          "line": 102,
           "column": 18
         },
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 133,
+          "line": 108,
           "column": 16
         }
       ]
@@ -4073,7 +3760,7 @@
         },
         {
           "file": "shell/AppLayout.tsx",
-          "line": 79,
+          "line": 34,
           "column": 46
         }
       ]
@@ -4171,23 +3858,6 @@
           "file": "features/calls/CallDetails.tsx",
           "line": 64,
           "column": 32
-        }
-      ]
-    },
-    "9a29d0d35f5f3d30": {
-      "source": "Use public service",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 30,
-          "column": 35
-        },
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 58,
-          "column": 41
         }
       ]
     },
@@ -4452,7 +4122,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 245,
+          "line": 211,
           "column": 26
         }
       ]
@@ -4500,7 +4170,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 282,
+          "line": 248,
           "column": 22
         }
       ]
@@ -4589,20 +4259,8 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 76,
+          "line": 67,
           "column": 17
-        }
-      ]
-    },
-    "aac31f49c9f7469e": {
-      "source": "Open the tutorial?",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "shell/AppLayout.tsx",
-          "line": 237,
-          "column": 14
         }
       ]
     },
@@ -4625,7 +4283,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 167,
+          "line": 134,
           "column": 16
         }
       ]
@@ -4765,18 +4423,6 @@
         }
       ]
     },
-    "b2984f83cbcd9e22": {
-      "source": "Hide ad",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "shell/ads/AdMenu.tsx",
-          "line": 88,
-          "column": 24
-        }
-      ]
-    },
     "b2dee88ab8913393": {
       "source": "The local management service port used by the desktop frontend. Enter 0 to select a random port at startup.",
       "kind": "text",
@@ -4784,7 +4430,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 202,
+          "line": 169,
           "column": 21
         }
       ]
@@ -4851,18 +4497,6 @@
           "file": "features/home/charts/ContributionCalendarChart.tsx",
           "line": 258,
           "column": 23
-        }
-      ]
-    },
-    "b697d4f9d76a4183": {
-      "source": "Download and install",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 158,
-          "column": 46
         }
       ]
     },
@@ -5003,7 +4637,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 221,
+          "line": 188,
           "column": 16
         }
       ]
@@ -5070,18 +4704,6 @@
         }
       ]
     },
-    "c01d19506818bbbb": {
-      "source": "Sponsored",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "shell/ads/FloatingAd.tsx",
-          "line": 63,
-          "column": 48
-        }
-      ]
-    },
     "c089bbf4b60887a8": {
       "source": "Legacy configuration",
       "kind": "text",
@@ -5089,7 +4711,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 237,
+          "line": 203,
           "column": 22
         }
       ]
@@ -5123,7 +4745,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 63,
+          "line": 54,
           "column": 34
         }
       ]
@@ -5208,7 +4830,7 @@
         },
         {
           "file": "shell/AppLayout.tsx",
-          "line": 224,
+          "line": 60,
           "column": 69
         }
       ]
@@ -5293,12 +4915,12 @@
       "refs": [
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 139,
+          "line": 114,
           "column": 18
         },
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 145,
+          "line": 120,
           "column": 16
         }
       ]
@@ -5317,18 +4939,6 @@
         }
       ]
     },
-    "ce36f197bd2e5793": {
-      "source": "Close ad",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "shell/ads/FloatingAd.tsx",
-          "line": 64,
-          "column": 66
-        }
-      ]
-    },
     "cec8ad2139b3bd81": {
       "source": "Proxy port",
       "kind": "text",
@@ -5336,17 +4946,17 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 70,
+          "line": 61,
           "column": 42
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 188,
+          "line": 155,
           "column": 22
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 215,
+          "line": 182,
           "column": 58
         }
       ]
@@ -5360,18 +4970,6 @@
           "file": "features/models/CursorGates.tsx",
           "line": 21,
           "column": 141
-        }
-      ]
-    },
-    "d010726103207e77": {
-      "source": "Tell us why",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "shell/AppLayout.tsx",
-          "line": 261,
-          "column": 24
         }
       ]
     },
@@ -5394,7 +4992,7 @@
       "refs": [
         {
           "file": "shell/AppLayout.tsx",
-          "line": 76,
+          "line": 31,
           "column": 29
         }
       ]
@@ -5495,7 +5093,7 @@
       "refs": [
         {
           "file": "shell/AppLayout.tsx",
-          "line": 74,
+          "line": 29,
           "column": 39
         }
       ]
@@ -5507,12 +5105,12 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 165,
+          "line": 132,
           "column": 22
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 171,
+          "line": 138,
           "column": 20
         }
       ]
@@ -5524,12 +5122,12 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 249,
+          "line": 215,
           "column": 170
         },
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 257,
+          "line": 223,
           "column": 42
         }
       ]
@@ -5563,18 +5161,6 @@
         }
       ]
     },
-    "d70604e843046137": {
-      "source": "Recommended",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "shell/ads/AdMenu.tsx",
-          "line": 62,
-          "column": 56
-        }
-      ]
-    },
     "d7a8974566f771f1": {
       "source": "No options",
       "kind": "text",
@@ -5594,7 +5180,7 @@
       "refs": [
         {
           "file": "shared/api.ts",
-          "line": 527,
+          "line": 509,
           "column": 43
         }
       ]
@@ -5634,20 +5220,6 @@
           "file": "features/plugins/PluginManagementPage.tsx",
           "line": 240,
           "column": 20
-        }
-      ]
-    },
-    "db588384668f89e1": {
-      "source": "Version {version} is available in Settings",
-      "kind": "template",
-      "placeholders": [
-        "version"
-      ],
-      "refs": [
-        {
-          "file": "App.tsx",
-          "line": 62,
-          "column": 21
         }
       ]
     },
@@ -5694,11 +5266,6 @@
           "file": "features/settings/ProxySettingsCard.tsx",
           "line": 69,
           "column": 141
-        },
-        {
-          "file": "features/settings/TabSettingsCard.tsx",
-          "line": 81,
-          "column": 81
         }
       ]
     },
@@ -5721,7 +5288,7 @@
       "refs": [
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 59,
+          "line": 53,
           "column": 56
         }
       ]
@@ -5783,18 +5350,6 @@
         }
       ]
     },
-    "df7d1cc1aa81245a": {
-      "source": "You're up to date",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 96,
-          "column": 93
-        }
-      ]
-    },
     "df91b66490647a1c": {
       "source": "Initialization downloads and installs the plugin runtime.",
       "kind": "text",
@@ -5826,7 +5381,7 @@
       "refs": [
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 85,
+          "line": 79,
           "column": 48
         }
       ]
@@ -5876,18 +5431,6 @@
           "file": "features/settings/PricingSettingsCard.tsx",
           "line": 42,
           "column": 70
-        }
-      ]
-    },
-    "e29374df70b8b0d1": {
-      "source": "TAB service address is required",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/SettingsPage.tsx",
-          "line": 143,
-          "column": 83
         }
       ]
     },
@@ -5992,7 +5535,7 @@
       "refs": [
         {
           "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 112,
+          "line": 87,
           "column": 29
         }
       ]
@@ -6108,7 +5651,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 290,
+          "line": 256,
           "column": 14
         }
       ]
@@ -6197,11 +5740,6 @@
           "file": "features/plugins/PluginManagementPage.tsx",
           "line": 112,
           "column": 19
-        },
-        {
-          "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 162,
-          "column": 25
         }
       ]
     },
@@ -6238,11 +5776,6 @@
           "file": "shared/ui/ConfirmDialog.tsx",
           "line": 4,
           "column": 114
-        },
-        {
-          "file": "shell/AppLayout.tsx",
-          "line": 250,
-          "column": 21
         }
       ]
     },
@@ -6270,7 +5803,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 266,
+          "line": 232,
           "column": 26
         }
       ]
@@ -6299,7 +5832,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 156,
+          "line": 123,
           "column": 74
         }
       ]
@@ -6328,18 +5861,6 @@
         }
       ]
     },
-    "f26f3275e735bdf6": {
-      "source": "Check for updates",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/settings/AppLifecycleSettingsCard.tsx",
-          "line": 162,
-          "column": 42
-        }
-      ]
-    },
     "f2b1267a85037e8d": {
       "source": "Taken over",
       "kind": "text",
@@ -6352,7 +5873,7 @@
         },
         {
           "file": "shell/AppLayout.tsx",
-          "line": 224,
+          "line": 60,
           "column": 51
         }
       ]
@@ -6364,7 +5885,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 309,
+          "line": 275,
           "column": 38
         }
       ]
@@ -6477,7 +5998,7 @@
       "refs": [
         {
           "file": "features/settings/SettingsPage.tsx",
-          "line": 162,
+          "line": 129,
           "column": 26
         }
       ]
@@ -6531,18 +6052,6 @@
           "file": "features/plugins/PluginResourcePanels.tsx",
           "line": 419,
           "column": 111
-        }
-      ]
-    },
-    "fdf41aa361235948": {
-      "source": "Are you sure you no longer want to see this ad?",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "shell/AppLayout.tsx",
-          "line": 254,
-          "column": 11
         }
       ]
     },

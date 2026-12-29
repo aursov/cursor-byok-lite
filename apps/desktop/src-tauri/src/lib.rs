@@ -4,7 +4,6 @@ mod frontend;
 mod resource_limits;
 mod startup;
 mod tray;
-mod update;
 
 // mimalloc returns memory to the OS on free so glibc does not keep pages
 // and RSS can drop back to the silent-start baseline after the window closes.
@@ -12,8 +11,5 @@ mod update;
 static GLOBAL_ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 pub fn run() -> std::process::ExitCode {
-    if let Some(exit_code) = update::run_replacement_if_requested() {
-        return exit_code;
-    }
     desktop::run()
 }

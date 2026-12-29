@@ -458,7 +458,7 @@ mod tests {
             assert_eq!(checksum_after, checksum_before);
             assert_eq!(
                 versions,
-                vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+                vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
             );
             assert_eq!(checkpoint_table_exists, 1);
             assert_eq!(argument_error_column_exists, 1);
@@ -471,6 +471,61 @@ mod tests {
         assert_eq!(
             sidecar_path(database, "-wal"),
             PathBuf::from(r"C:\Users\Test User\cursor-byok.db-wal")
+        );
+    }
+
+    #[tokio::test]
+    async fn drop_tab_and_installation_settings_removes_those_keys_and_keeps_others() {
+        use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
+
+        let directory = tempfile::tempdir().unwrap();
+        let database_path = directory.path().join("upgrade.db");
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect_with(
+                SqliteConnectOptions::new()
+                    .filename(&database_path)
+                    .create_if_missing(true)
+                    .foreign_keys(true),
+            )
+            .await
+            .unwrap();
+        let first_fourteen = Migrator {
+            migrations: Cow::Owned(ALL_MIGRATIONS.iter().take(14).cloned().collect()),
+            ..Migrator::DEFAULT
+        };
+        first_fourteen.run(&pool).await.unwrap();
+
+        sqlx::query(
+            "INSERT INTO service_settings(setting_key, value_json, updated_at_ms)
+             VALUES (?, ?, 1), (?, ?, 1), (?, ?, 1)",
+        )
+        .bind("cursor_tab")
+        .bind(r#"{"mode":"public","address":""}"#)
+        .bind("installation_id")
+        .bind(r#""aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee""#)
+        .bind("network_ports")
+        .bind(r#"{"proxy_port":0,"service_port":0}"#)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        run(&pool, &database_path).await.unwrap();
+
+        let keys: Vec<String> =
+            sqlx::query_scalar("SELECT setting_key FROM service_settings ORDER BY setting_key")
+                .fetch_all(&pool)
+                .await
+                .unwrap();
+        let versions: Vec<i64> =
+            sqlx::query_scalar("SELECT version FROM _sqlx_migrations ORDER BY version")
+                .fetch_all(&pool)
+                .await
+                .unwrap();
+        assert_eq!(keys, vec!["llm_detailed_logging", "network_ports"]);
+        assert_eq!(
+            versions,
+            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
         );
     }
 

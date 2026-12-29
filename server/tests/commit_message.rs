@@ -249,19 +249,3 @@ async fn unconfigured_model_is_rejected() {
     let text = std::str::from_utf8(&body).unwrap();
     assert!(text.contains("missing-hash"));
 }
-
-#[test]
-fn direct_commit_does_not_reuse_tab_service_forwarding() {
-    let source = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/src/cursor/services/commit_message.rs"
-    ));
-    assert!(
-        !source.contains("tab_settings"),
-        "passthrough must forward WriteGitCommitMessage to official Cursor, not TAB service_url; routing it to tab.leokun.cn produced Cursor's [unknown] HTTP 525"
-    );
-    assert!(
-        !source.contains("forward_to_service"),
-        "passthrough must not reuse TAB public/custom service forwarding"
-    );
-}
