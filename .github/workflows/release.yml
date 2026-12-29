@@ -84,7 +84,7 @@ jobs:
             args: "--bundles nsis"
             target: ""
           - platform: macos
-            os: macos-15
+            os: avrea-macos-26-8-vcpu
             args: "--target x86_64-apple-darwin"
             target: "x86_64-apple-darwin"
 

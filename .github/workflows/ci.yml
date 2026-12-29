@@ -71,7 +71,7 @@ jobs:
       matrix:
         os:
           - windows-latest
-          - macos-15
+          - avrea-macos-26-8-vcpu
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
