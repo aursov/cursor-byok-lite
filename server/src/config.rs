@@ -57,6 +57,8 @@ pub struct Config {
     pub provider_stream_idle_timeout: Duration,
     pub console: Option<ConsoleSource>,
     pub use_persisted_ports: bool,
+    /// When set, the process must not terminate Cursor or rewrite Cursor proxy settings.
+    pub debug: bool,
     /// User-facing app version; the desktop shell overwrites this with its own version, used for plugin minAppVersion gating.
     pub app_version: String,
 }
@@ -110,6 +112,7 @@ impl Config {
             provider_stream_idle_timeout: DEFAULT_PROVIDER_STREAM_IDLE_TIMEOUT,
             console,
             use_persisted_ports: false,
+            debug: debug_enabled(),
             app_version: env!("CARGO_PKG_VERSION").into(),
         })
     }
@@ -124,9 +127,23 @@ impl Config {
             provider_stream_idle_timeout: DEFAULT_PROVIDER_STREAM_IDLE_TIMEOUT,
             console: None,
             use_persisted_ports: true,
+            debug: debug_enabled(),
             app_version: env!("CARGO_PKG_VERSION").into(),
         })
     }
+}
+
+pub fn debug_enabled() -> bool {
+    env::var("CURSOR_BYOK_DEBUG")
+        .ok()
+        .is_some_and(|value| debug_flag_enabled(&value))
+}
+
+fn debug_flag_enabled(value: &str) -> bool {
+    matches!(
+        value.trim().to_ascii_lowercase().as_str(),
+        "1" | "true" | "yes"
+    )
 }
 
 fn database_url_from_env() -> Result<String> {
@@ -166,5 +183,15 @@ mod tests {
             DEFAULT_PROVIDER_REQUEST_TIMEOUT,
             Duration::from_secs(60 * 60)
         );
+    }
+
+    #[test]
+    fn debug_flag_accepts_truthy_values() {
+        assert!(debug_flag_enabled("1"));
+        assert!(debug_flag_enabled(" TRUE "));
+        assert!(debug_flag_enabled("yes"));
+        assert!(!debug_flag_enabled(""));
+        assert!(!debug_flag_enabled("0"));
+        assert!(!debug_flag_enabled("false"));
     }
 }

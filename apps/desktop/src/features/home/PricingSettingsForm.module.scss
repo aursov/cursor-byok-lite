@@ -1,0 +1,11 @@
+@use "../../styles/typography" as type;
+
+.form {
+  display: grid;
+  gap: 14px;
+
+  small {
+    color: var(--vscode-descriptionForeground);
+    font-size: type.$font-size-xs;
+  }
+}

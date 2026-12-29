@@ -38,7 +38,7 @@ export function ProxySettingsCard({
     </button>
   );
 
-  return <TitledCard title={t("Proxy settings")} action={action}>
+  return <TitledCard title={t("Outbound proxy")} action={action}>
     <div className={styles.content}>
       {editing ? <>
         <div className={styles.row}>

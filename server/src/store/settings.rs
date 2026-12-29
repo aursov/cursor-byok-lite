@@ -29,6 +29,28 @@ pub struct ExternalApiSettings {
     pub api_key: String,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct ExternalApiSettingsView {
+    pub enabled: bool,
+    pub has_api_key: bool,
+}
+
+impl ExternalApiSettings {
+    pub fn view(&self) -> ExternalApiSettingsView {
+        ExternalApiSettingsView {
+            enabled: self.enabled,
+            has_api_key: !self.api_key.is_empty(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct ExternalApiSettingsInput {
+    pub enabled: bool,
+    #[serde(default)]
+    pub api_key: Option<String>,
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 pub struct TokenPricingSettings {
     pub input_per_million: f64,
@@ -221,6 +243,25 @@ impl Store {
             .execute(&self.pool)
             .await?;
         Ok(settings)
+    }
+
+    pub async fn apply_external_api_settings(
+        &self,
+        input: ExternalApiSettingsInput,
+    ) -> Result<ExternalApiSettings> {
+        let current = self.external_api_settings().await?;
+        let api_key = input
+            .api_key
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(ToOwned::to_owned)
+            .unwrap_or(current.api_key);
+        self.set_external_api_settings(ExternalApiSettings {
+            enabled: input.enabled,
+            api_key,
+        })
+        .await
     }
 
     pub(crate) async fn cursor_takeover_enabled(&self) -> Result<bool> {
@@ -439,9 +480,10 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::{
-        read_proxy_settings, CommitPromptLocale, CommitSettings, ExternalApiSettings, ProxyMode,
-        ProxySettingsInput, ProxySettingsSecret, Store, TokenPricingSettings,
-        DEFAULT_COMMIT_PROMPT_EN_US, DEFAULT_COMMIT_PROMPT_ZH_CN, PROXY_SETTINGS_KEY,
+        read_proxy_settings, CommitPromptLocale, CommitSettings, ExternalApiSettings,
+        ExternalApiSettingsInput, ProxyMode, ProxySettingsInput, ProxySettingsSecret, Store,
+        TokenPricingSettings, DEFAULT_COMMIT_PROMPT_EN_US, DEFAULT_COMMIT_PROMPT_ZH_CN,
+        PROXY_SETTINGS_KEY,
     };
 
     /// The `outbound_proxy` row exactly as builds before the `system` -> `default`
@@ -614,5 +656,41 @@ mod tests {
                 .unwrap(),
             settings
         );
+    }
+
+    #[tokio::test]
+    async fn external_api_keeps_existing_key_when_updating_enabled_only() {
+        let directory = tempfile::tempdir().unwrap();
+        let url = format!("sqlite://{}", directory.path().join("test.db").display());
+        let store = Store::connect(&url).await.unwrap();
+
+        store
+            .set_external_api_settings(ExternalApiSettings {
+                enabled: true,
+                api_key: "local-test-key".into(),
+            })
+            .await
+            .unwrap();
+
+        let saved = store
+            .apply_external_api_settings(ExternalApiSettingsInput {
+                enabled: false,
+                api_key: None,
+            })
+            .await
+            .unwrap();
+        assert!(!saved.enabled);
+        assert_eq!(saved.api_key, "local-test-key");
+        assert!(saved.view().has_api_key);
+
+        let reenabled = store
+            .apply_external_api_settings(ExternalApiSettingsInput {
+                enabled: true,
+                api_key: Some("".into()),
+            })
+            .await
+            .unwrap();
+        assert!(reenabled.enabled);
+        assert_eq!(reenabled.api_key, "local-test-key");
     }
 }

@@ -13,6 +13,10 @@ fn hide_console(command: &mut Command) {
 }
 
 pub async fn terminate_cursor() -> Result<()> {
+    if crate::config::debug_enabled() {
+        tracing::info!("skipping Cursor termination because CURSOR_BYOK_DEBUG is set");
+        return Ok(());
+    }
     terminate_platform_cursor().await
 }
 

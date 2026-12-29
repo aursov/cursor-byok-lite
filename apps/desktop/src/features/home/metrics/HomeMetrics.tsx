@@ -2,7 +2,8 @@ import { formatCompactInteger, formatInteger } from "../../../shared/utils/numbe
 import { useAppStore } from "../../../shared/store/appStore";
 import { Icon } from "../../../shared/ui/Icon";
 import { useTooltip, type TooltipAnchor } from "../../../shared/ui/Tooltip";
-import { informationOutlineIcon } from "../../../shared/ui/icons";
+import { editIcon, informationOutlineIcon } from "../../../shared/ui/icons";
+import { TooltipTrigger } from "../../../shared/ui/TooltipTrigger";
 import { CacheHitRateChart } from "./CacheHitRateChart";
 import styles from "./HomeMetrics.module.scss";
 
@@ -59,7 +60,7 @@ function InfoTooltip({ content }: { content: string }) {
   ><Icon icon={informationOutlineIcon} size="1.1em" /></button>;
 }
 
-export function HomeMetrics({ data, refreshVersion = 0 }: { data: HomeMetricsData; refreshVersion?: number }) {
+export function HomeMetrics({ data, refreshVersion = 0, onEditPricing }: { data: HomeMetricsData; refreshVersion?: number; onEditPricing: () => void }) {
   const { pricing } = useAppStore();
   const inputTokens = Math.max(0, data.promptTokens - data.cacheReadTokens - data.cacheWriteTokens);
   const outputTokens = Math.max(0, data.tokenUsage - data.promptTokens);
@@ -157,7 +158,15 @@ export function HomeMetrics({ data, refreshVersion = 0 }: { data: HomeMetricsDat
         </div>
       </article>
       <article className={styles.metric}>
-        <div className={styles.label}>{t("Estimated value")}<InfoTooltip content={costTooltip} /></div>
+        <div className={styles.label}>
+          {t("Estimated value")}
+          <InfoTooltip content={costTooltip} />
+          <TooltipTrigger label={t("Edit pricing")}>
+            <button type="button" className={styles.info} aria-label={t("Edit pricing")} onClick={onEditPricing}>
+              <Icon icon={editIcon} size="1.1em" />
+            </button>
+          </TooltipTrigger>
+        </div>
         <div className={styles.body}>
           <div className={styles.value} title={formatUSD(totalCost)}>{formatUSD(totalCost)}</div>
           <div className={styles.secondary}>{t("Cache I/O {cost}", { cost: formatUSD(cacheCost) })}</div>

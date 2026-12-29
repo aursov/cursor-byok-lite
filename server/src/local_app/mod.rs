@@ -76,10 +76,11 @@ struct Inner {
     ca_initialization: Mutex<()>,
     backend_addr: RwLock<Option<SocketAddr>>,
     proxy: Mutex<ProxyRuntime>,
+    debug: bool,
 }
 
 impl CursorHarness {
-    pub fn new(store: Store) -> Result<Self> {
+    pub fn new(store: Store, debug: bool) -> Result<Self> {
         Ok(Self {
             inner: Arc::new(Inner {
                 store,
@@ -87,6 +88,7 @@ impl CursorHarness {
                 ca_initialization: Mutex::new(()),
                 backend_addr: RwLock::new(None),
                 proxy: Mutex::new(ProxyRuntime::default()),
+                debug,
             }),
         })
     }
@@ -100,6 +102,9 @@ impl CursorHarness {
     }
 
     pub async fn cleanup_stale_settings(&self) -> Result<()> {
+        if self.inner.debug {
+            return Ok(());
+        }
         settings::clear_stale_managed_settings()
     }
 
@@ -108,7 +113,8 @@ impl CursorHarness {
         let configured_models = models.len();
         let enabled_models = configured_models;
         let ca = self.inner.ca.state()?;
-        if self.inner.store.cursor_takeover_enabled().await?
+        if !self.inner.debug
+            && self.inner.store.cursor_takeover_enabled().await?
             && matches!(ca, CaState::Ready)
             && self.inner.backend_addr.read().is_some()
         {
@@ -148,6 +154,7 @@ impl CursorHarness {
     }
 
     pub async fn set_enabled(&self, enabled: bool) -> Result<CursorHarnessStatus> {
+        self.reject_debug_takeover()?;
         if enabled {
             self.inner.store.set_cursor_takeover_enabled(true).await?;
             self.enable().await?;
@@ -158,7 +165,18 @@ impl CursorHarness {
         self.status().await
     }
 
+    fn reject_debug_takeover(&self) -> Result<()> {
+        if self.inner.debug {
+            Err(Error::Config(
+                "Cursor takeover is disabled while CURSOR_BYOK_DEBUG is set".into(),
+            ))
+        } else {
+            Ok(())
+        }
+    }
+
     async fn enable(&self) -> Result<()> {
+        self.reject_debug_takeover()?;
         if !matches!(self.inner.ca.state()?, CaState::Ready) {
             return Err(Error::Config(
                 "initialize and trust the CA before enabling Cursor".into(),
@@ -224,6 +242,10 @@ impl CursorHarness {
     }
 
     pub async fn disable(&self) -> Result<()> {
+        if self.inner.debug {
+            self.inner.proxy.lock().await.stop().await;
+            return Ok(());
+        }
         settings::clear_proxy_settings()?;
         self.inner.proxy.lock().await.stop().await;
         Ok(())

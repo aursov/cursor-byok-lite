@@ -1,17 +1,14 @@
 import { useEffect, useState } from "react";
 import { api, type ProxySettings, type ProxySettingsInput, type StatisticsStorage, type StatisticsStorageScope } from "../../shared/api";
 import { PageContent } from "../../shell/layout/PageContent";
-import { LegacyModelImport } from "../models/LegacyModelImport";
 import { AppLifecycleSettingsCard } from "./AppLifecycleSettingsCard";
-import { CommitSettingsCard } from "./CommitSettingsCard";
 import { ExternalApiSettingsCard } from "./ExternalApiSettingsCard";
-import { PricingSettingsCard } from "./PricingSettingsCard";
 import { ProxySettingsCard } from "./ProxySettingsCard";
 import { Button } from "../../shared/ui/Button";
-import { Checkbox } from "../../shared/ui/Checkbox";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { FormField, TextInput } from "../../shared/ui/FormControls";
 import { Select } from "../../shared/ui/Select";
+import { Switch } from "../../shared/ui/Switch";
 import { TitledCard } from "../../shared/ui/TitledCard";
 import { setLocalePreference, useI18n, type LocalePreference } from "../../i18n/store";
 import { useMessage } from "../../shared/ui/message";
@@ -58,7 +55,7 @@ export function SettingsPage() {
   const savePorts = async () => {
     try {
       const next = {
-        proxy_port: parsePort(proxyPort, t("Proxy port")),
+        proxy_port: parsePort(proxyPort, t("Cursor proxy port")),
         service_port: parsePort(servicePort, t("Service port")),
       };
       setSavingPorts(true);
@@ -113,7 +110,7 @@ export function SettingsPage() {
       setOutboundProxy(saved);
       setProxyDraft({ mode: saved.mode, address: saved.address, auth_enabled: saved.auth_enabled, username: saved.username, password: "" });
       setEditingProxy(false);
-      message(t("Proxy settings saved"));
+      message(t("Outbound proxy settings saved"));
     } catch (cause) {
       message(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -126,137 +123,134 @@ export function SettingsPage() {
     : t("Only request, response, and trace attachments are deleted; call summaries, metrics, and configuration are kept.");
   const content = (
     <div className={styles.page}>
-      <TitledCard title={t("Call observability")}>
-        <div className={styles.settingRow}>
-          <div>
-            <strong>{t("Detailed mode")}</strong>
-            <small>
-              {t("Also store complete requests and streamed responses; by default only timing, status, and usage are stored.")}
-            </small>
-          </div>
-          <Checkbox
-            label={t("Detailed mode")}
-            checked={detailed}
-            onChange={(checked) => void appStore.updateDetailed(checked)}
-          />
-        </div>
-      </TitledCard>
-      <TitledCard title={t("Port settings")} action={editingPorts ? (
-        <div className={styles.cardActions}>
-          <Button size="small" disabled={savingPorts} onClick={cancelPortEdit}>{t("Cancel")}</Button>
-          <Button variant="primary" size="small" disabled={savingPorts} onClick={() => void savePorts()}>{savingPorts ? t("Saving…") : t("Save")}</Button>
-        </div>
-      ) : (
-        <button type="button" className={styles.textButton} onClick={editPorts}>{t("Edit")}</button>
-      )}>
-        <div className={styles.portSettings}>
-          <div className={styles.portFields}>
-            {editingPorts ? <><FormField
-              label={t("Proxy port")}
-              hint={t("The local proxy port used by Cursor. Enter 0 to select a random port at startup.")}
-            >
-              <TextInput
-                type="number"
-                min={0}
-                max={65535}
-                step={1}
-                value={proxyPort}
-                onChange={(event) => setProxyPort(event.target.value)}
+      <section className={styles.group} aria-labelledby="settings-appearance">
+        <h2 id="settings-appearance" className={styles.groupTitle}>{t("Appearance")}</h2>
+        <TitledCard title={t("Language")}>
+          <div className={styles.settingRow}>
+            <div>
+              <strong>{t("Display language")}</strong>
+              <small>{t("Uses the operating system language by default; unsupported languages fall back to English. Current: {language}", { language: locale === "zh-CN" ? t("Simplified Chinese") : locale === "pt-BR" ? "Português (Brasil)" : "English" })}</small>
+            </div>
+            <div className={styles.languageControl}>
+              <Select
+                value={preference}
+                ariaLabel={t("Display language")}
+                options={[
+                  { value: "system", label: t("Use system language") },
+                  { value: "zh-CN", label: t("Simplified Chinese") },
+                  { value: "en-US", label: "English" },
+                  { value: "pt-BR", label: "Português (Brasil)" },
+                ]}
+                onChange={(value) => setLocalePreference(value as LocalePreference)}
               />
-            </FormField>
-            <FormField
-              label={t("Service port")}
-              hint={t(
-                "The local management service port used by the desktop frontend. Enter 0 to select a random port at startup.",
-              )}
-            >
-              <TextInput
-                type="number"
-                min={0}
-                max={65535}
-                step={1}
-                value={servicePort}
-                onChange={(event) => setServicePort(event.target.value)}
-              />
-            </FormField></> : <>
-              <div className={styles.portValue}><strong>{t("Proxy port")}</strong><span>{ports.proxy_port}</span></div>
-              <div className={styles.portValue}><strong>{t("Service port")}</strong><span>{ports.service_port}</span></div>
-            </>}
+            </div>
           </div>
-          <div className={styles.portFooter}>
-            <small>
-              {t(
-                "If a port is occupied, a new random port is selected and saved automatically. Restart the app after changing these settings.",
-              )}
-            </small>
+        </TitledCard>
+        <TitledCard title={t("Theme")}>
+          <div className={styles.themeActions}>
+            {themeOptions.map(({ id }) => (
+              <button
+                className={theme === id ? styles.selected : ""}
+                key={id}
+                onClick={() => appStore.selectTheme(id)}
+              >
+                {id === "default-dark" ? t("Default dark") : t("Default light")}
+              </button>
+            ))}
           </div>
-        </div>
-      </TitledCard>
-      <ExternalApiSettingsCard servicePort={ports.service_port} />
-      <ProxySettingsCard settings={outboundProxy} draft={proxyDraft} editing={editingProxy} saving={savingProxy} onDraftChange={setProxyDraft} onEdit={editProxy} onCancel={cancelProxyEdit} onSave={() => void saveProxy()} />
-      <CommitSettingsCard />
-      <PricingSettingsCard />
-      <AppLifecycleSettingsCard />
-      <LegacyModelImport>{({ busy, previewing, open }) => <TitledCard title={t("Import")}>
-        <div className={styles.importRow}>
-          <div>
-            <strong>{t("Legacy configuration")}</strong>
-            <small>{t("Read models from the local legacy configuration. New and existing models are shown before confirmation.")}</small>
-          </div>
-          <Button size="small" disabled={busy} onClick={open}>
-            {previewing ? t("Reading…") : t("Review and import")}
-          </Button>
-        </div>
-      </TitledCard>}</LegacyModelImport>
-      <TitledCard title={t("Language")}>
-        <div className={styles.settingRow}>
-          <div>
-            <strong>{t("Display language")}</strong>
-            <small>{t("Uses the operating system language by default; unsupported languages fall back to English. Current: {language}", { language: locale === "zh-CN" ? t("Simplified Chinese") : locale === "pt-BR" ? "Português (Brasil)" : "English" })}</small>
-          </div>
-          <div className={styles.languageControl}>
-            <Select
-              value={preference}
-              ariaLabel={t("Display language")}
-              options={[
-                { value: "system", label: t("Use system language") },
-                { value: "zh-CN", label: t("Simplified Chinese") },
-                { value: "en-US", label: "English" },
-                { value: "pt-BR", label: "Português (Brasil)" },
-              ]}
-              onChange={(value) => setLocalePreference(value as LocalePreference)}
+        </TitledCard>
+      </section>
+      <section className={styles.group} aria-labelledby="settings-application">
+        <h2 id="settings-application" className={styles.groupTitle}>{t("Application")}</h2>
+        <AppLifecycleSettingsCard />
+      </section>
+      <section className={styles.group} aria-labelledby="settings-observability">
+        <h2 id="settings-observability" className={styles.groupTitle}>{t("Observability")}</h2>
+        <TitledCard title={t("Detailed mode")}>
+          <div className={styles.settingRow}>
+            <div>
+              <small>
+                {t("Also store complete requests and streamed responses; by default only timing, status, and usage are stored.")}
+              </small>
+            </div>
+            <Switch
+              label={t("Detailed mode")}
+              checked={detailed}
+              onChange={(checked) => void appStore.updateDetailed(checked)}
             />
           </div>
-        </div>
-      </TitledCard>
-      <TitledCard title={t("Theme")}>
-        <div className={styles.themeActions}>
-          {themeOptions.map(({ id }) => (
+        </TitledCard>
+        <TitledCard title={t("Statistics")}>
+          <div className={styles.storageRow}>
+            <div>
+              <small>{storage ? t("{calls} call records · {traces} trace records", { calls: storage.call_count, traces: storage.trace_count }) : t("Calculating…")}</small>
+            </div>
             <button
-              className={theme === id ? styles.selected : ""}
-              key={id}
-              onClick={() => appStore.selectTheme(id)}
+              type="button"
+              className={styles.textButton}
+              onClick={() => { setClearScope("details"); setConfirmClear(true); }}
             >
-              {id === "default-dark" ? t("Default dark") : t("Default light")}
+              {t("Clear statistics")}
             </button>
-          ))}
-        </div>
-      </TitledCard>
-      <TitledCard title={t("Storage management")}>
-        <div className={styles.storageRow}>
-          <div>
-            <strong>{t("Statistics")}</strong>
-            <small>{storage ? t("{calls} call records · {traces} trace records", { calls: storage.call_count, traces: storage.trace_count }) : t("Calculating…")}</small>
           </div>
-          <button
-            type="button"
-            className={styles.textButton}
-            onClick={() => { setClearScope("details"); setConfirmClear(true); }}
-          >
-            {t("Clear storage")}
-          </button>
-        </div>
-      </TitledCard>
+        </TitledCard>
+      </section>
+      <section className={styles.group} aria-labelledby="settings-network">
+        <h2 id="settings-network" className={styles.groupTitle}>{t("Network")}</h2>
+        <TitledCard title={t("Port settings")} action={editingPorts ? (
+          <div className={styles.cardActions}>
+            <Button size="small" disabled={savingPorts} onClick={cancelPortEdit}>{t("Cancel")}</Button>
+            <Button variant="primary" size="small" disabled={savingPorts} onClick={() => void savePorts()}>{savingPorts ? t("Saving…") : t("Save")}</Button>
+          </div>
+        ) : (
+          <button type="button" className={styles.textButton} onClick={editPorts}>{t("Edit")}</button>
+        )}>
+          <div className={styles.portSettings}>
+            <div className={styles.portFields}>
+              {editingPorts ? <><FormField
+                label={t("Cursor proxy port")}
+                hint={t("The local proxy port used by Cursor. Enter 0 to select a random port at startup.")}
+              >
+                <TextInput
+                  type="number"
+                  min={0}
+                  max={65535}
+                  step={1}
+                  value={proxyPort}
+                  onChange={(event) => setProxyPort(event.target.value)}
+                />
+              </FormField>
+              <FormField
+                label={t("Service port")}
+                hint={t(
+                  "The local management service port used by the desktop frontend. Enter 0 to select a random port at startup.",
+                )}
+              >
+                <TextInput
+                  type="number"
+                  min={0}
+                  max={65535}
+                  step={1}
+                  value={servicePort}
+                  onChange={(event) => setServicePort(event.target.value)}
+                />
+              </FormField></> : <>
+                <div className={styles.portValue}><strong>{t("Cursor proxy port")}</strong><span>{ports.proxy_port}</span></div>
+                <div className={styles.portValue}><strong>{t("Service port")}</strong><span>{ports.service_port}</span></div>
+              </>}
+            </div>
+            <div className={styles.portFooter}>
+              <small>
+                {t(
+                  "If a port is occupied, a new random port is selected and saved automatically. Restart the app after changing these settings.",
+                )}
+              </small>
+            </div>
+          </div>
+        </TitledCard>
+        <ExternalApiSettingsCard servicePort={ports.service_port} />
+        <ProxySettingsCard settings={outboundProxy} draft={proxyDraft} editing={editingProxy} saving={savingProxy} onDraftChange={setProxyDraft} onEdit={editProxy} onCancel={cancelProxyEdit} onSave={() => void saveProxy()} />
+      </section>
       <ConfirmDialog
         open={confirmClear}
         title={clearTitle}
@@ -281,5 +275,5 @@ export function SettingsPage() {
       </ConfirmDialog>
     </div>
   );
-  return <PageContent title={t("Settings")} sections={[{ key: "settings", estimatedHeight: 1200, content }]} />;
+  return <PageContent title={t("Settings")} sections={[{ key: "settings", estimatedHeight: 1100, content }]} />;
 }

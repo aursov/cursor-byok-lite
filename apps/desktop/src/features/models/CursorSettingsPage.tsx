@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, configuredPluginModels, type Model, type ModelInput } from "../../shared/api";
+import { CommitSettingsCard } from "./CommitSettingsCard";
 import { CursorCaGate, CursorCaProvider, CursorModelGate, CursorModelProvider } from "./CursorGates";
 import { CursorModelCards, cursorModelGroups, type CursorModelGroup, type CursorModelGrouping } from "./CursorModelCards";
 import { CursorModelEditor, emptyCursorModelDraft, type CursorModelDraft } from "./CursorModelEditor";
@@ -15,7 +16,7 @@ import { Icon } from "../../shared/ui/Icon";
 import { Modal } from "../../shared/ui/Modal";
 import { Switch } from "../../shared/ui/Switch";
 import { TooltipTrigger } from "../../shared/ui/TooltipTrigger";
-import { addIcon } from "../../shared/ui/icons";
+import { addIcon, importIcon } from "../../shared/ui/icons";
 import { useMessage } from "../../shared/ui/message";
 import { PageActions } from "../../shell/PageActions";
 import { appStore, useAppStore } from "../../shared/store/appStore";
@@ -286,9 +287,8 @@ export function CursorSettingsPage() {
   };
   const content = <CursorCaProvider><CursorCaGate busy={cursorBusy} waitingForRefresh={waitingForCaRefresh} onInitialize={() => void initializeCa()} onRefresh={() => void refreshCa()}>
     <div className={styles.page}>
-      <LegacyModelImport>{({ busy: importingLegacyModels, previewing, open }) =>
-        <CursorModelProvider><CursorModelGate busy={cursorBusy || importingLegacyModels} previewingImport={previewing} onAdd={openNew} onImport={open}>{list}</CursorModelGate></CursorModelProvider>
-      }</LegacyModelImport>
+      <CursorModelProvider><CursorModelGate busy={cursorBusy} onAdd={openNew}>{list}</CursorModelGate></CursorModelProvider>
+      <CommitSettingsCard />
     </div>
   </CursorCaGate></CursorCaProvider>;
 
@@ -299,8 +299,9 @@ export function CursorSettingsPage() {
   const estimatedModelHeight = grouping === "flat"
     ? Math.max(380, Math.ceil(models.length / 3) * 196 + pluginSectionHeight)
     : Math.max(380, activeGroups.reduce((height, group) => height + 60 + group.models.length * 56, 0) + Math.max(0, activeGroups.length - 1) * 20 + pluginSectionHeight);
+  const estimatedHeight = estimatedModelHeight + 180;
 
-  return <>
+  return <LegacyModelImport>{({ busy: importingLegacyModels, previewing, open }) => <>
     <PageActions position="left">
       <div className={styles.takeoverActions}>
         <span className={styles.takeoverStatus}>{cursorTakenOver ? t("Taken over") : t("Not taken over")}</span>
@@ -323,8 +324,19 @@ export function CursorSettingsPage() {
         </div>}
       </div>
     </PageActions>
-    <PageActions><TooltipTrigger label={caReady ? t("Add model") : t("Initialize the CA first")}><button className={controls.iconButton} aria-label={t("Add model")} disabled={!caReady || cursorBusy} onClick={openNew}><Icon icon={addIcon} size="1.1em" /></button></TooltipTrigger></PageActions>
-    <PageContent title="Cursor" sections={[{ key: "cursor-settings", estimatedHeight: estimatedModelHeight, content }]} />
+    <PageActions>
+      <TooltipTrigger label={previewing ? t("Reading…") : t("Import legacy configuration")}>
+        <button className={controls.iconButton} aria-label={t("Import legacy configuration")} disabled={cursorBusy || importingLegacyModels} onClick={open}>
+          <Icon icon={importIcon} size="1.1em" />
+        </button>
+      </TooltipTrigger>
+      <TooltipTrigger label={caReady ? t("Add model") : t("Initialize the CA first")}>
+        <button className={controls.iconButton} aria-label={t("Add model")} disabled={!caReady || cursorBusy} onClick={openNew}>
+          <Icon icon={addIcon} size="1.1em" />
+        </button>
+      </TooltipTrigger>
+    </PageActions>
+    <PageContent title="Cursor" sections={[{ key: "cursor-settings", estimatedHeight, content }]} />
     <ConfirmDialog
       open={confirmDisableTakeover}
       title={t("Disable Cursor takeover?")}
@@ -360,7 +372,7 @@ export function CursorSettingsPage() {
       </div>}
     </Modal>
     <ConfirmDialog open={deleting !== null} title={t("Delete model")} cancelLabel={t("Cancel")} confirmLabel={t("Delete")} onCancel={() => setDeleting(null)} onConfirm={() => { if (deleting) void appStore.deleteModel(deleting.model_hash); setDeleting(null); }}><p>{t("Delete this model?")}</p></ConfirmDialog>
-  </>;
+  </>}</LegacyModelImport>;
 }
 
 function modelInput(model: Model): ModelInput {

@@ -2,6 +2,7 @@ import type {
   CallDetail,
   CursorHarnessStatus,
   ExternalApiSettings,
+  ExternalApiSettingsInput,
   LlmCall,
   Model,
   Overview,
@@ -86,7 +87,8 @@ let harnessStatus: CursorHarnessStatus = {
 
 let detailed = true;
 let portSettings = { proxy_port: 0, service_port: 0 };
-let externalApiSettings: ExternalApiSettings = { enabled: false, api_key: "" };
+let externalApiKey = "";
+let externalApiSettings: ExternalApiSettings = { enabled: false, has_api_key: false };
 let proxySettings: ProxySettings = {
   mode: "default",
   address: "",
@@ -149,7 +151,10 @@ export function installDemoApi() {
     }
     if (path === "/settings/external-api" && method === "GET") return json(externalApiSettings);
     if (path === "/settings/external-api") {
-      externalApiSettings = body as ExternalApiSettings;
+      const next = body as ExternalApiSettingsInput;
+      const apiKey = next.api_key?.trim();
+      if (apiKey) externalApiKey = apiKey;
+      externalApiSettings = { enabled: Boolean(next.enabled), has_api_key: Boolean(externalApiKey) };
       return json(externalApiSettings);
     }
     if (path === "/settings/storage/statistics" && method === "GET") return json(storage);

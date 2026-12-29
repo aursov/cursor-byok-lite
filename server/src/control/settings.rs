@@ -8,9 +8,9 @@ use axum::{
 use serde::{Deserialize, Serialize};
 
 use crate::store::{
-    CommitPromptLocale, CommitSettings, DesktopSettings, ExternalApiSettings, PortSettings,
-    ProxySettings, ProxySettingsInput, StatisticsStorage, StatisticsStorageScope,
-    TokenPricingSettings,
+    CommitPromptLocale, CommitSettings, DesktopSettings, ExternalApiSettingsInput,
+    ExternalApiSettingsView, PortSettings, ProxySettings, ProxySettingsInput, StatisticsStorage,
+    StatisticsStorageScope, TokenPricingSettings,
 };
 
 use super::{ControlService, ObservabilitySettings};
@@ -39,15 +39,17 @@ pub async fn update_ports(
 
 pub async fn get_external_api(
     State(service): State<ControlService>,
-) -> Result<Json<ExternalApiSettings>> {
-    Ok(Json(service.external_api_settings().await?))
+) -> Result<Json<ExternalApiSettingsView>> {
+    Ok(Json(service.external_api_settings().await?.view()))
 }
 
 pub async fn update_external_api(
     State(service): State<ControlService>,
-    Json(settings): Json<ExternalApiSettings>,
-) -> Result<Json<ExternalApiSettings>> {
-    Ok(Json(service.set_external_api_settings(settings).await?))
+    Json(settings): Json<ExternalApiSettingsInput>,
+) -> Result<Json<ExternalApiSettingsView>> {
+    Ok(Json(
+        service.apply_external_api_settings(settings).await?.view(),
+    ))
 }
 
 pub async fn get_storage(State(service): State<ControlService>) -> Result<Json<StatisticsStorage>> {

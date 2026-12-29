@@ -30,6 +30,11 @@ pub struct App {
 
 impl App {
     pub async fn new(mut config: Config) -> Result<Self> {
+        if config.debug {
+            tracing::info!(
+                "CURSOR_BYOK_DEBUG is set; Cursor takeover and process termination are disabled"
+            );
+        }
         let store = Store::connect(&config.database_url).await?;
         if config.use_persisted_ports {
             config
@@ -77,6 +82,7 @@ impl App {
             plugin_runtime,
             plugins,
             clients.clone(),
+            config.debug,
         )?;
         let harness = control.cursor_harness().clone();
         let mut router = api::router(registry.clone(), clients)?.merge(byok);

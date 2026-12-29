@@ -10,7 +10,7 @@ dev-web:
 	npm --prefix apps/desktop run dev:web
 
 dev-server:
-	CURSOR_CONSOLE_DIR=apps/desktop/dist cargo run --package cursor-server --bin cursor-server
+	CURSOR_BYOK_DEBUG=1 CURSOR_CONSOLE_DIR=apps/desktop/dist cargo run --package cursor-server --bin cursor-server
 
 dev-desktop:
 	npm --prefix apps/desktop run tauri:dev

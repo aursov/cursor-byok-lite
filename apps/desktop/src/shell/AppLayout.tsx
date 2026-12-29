@@ -32,7 +32,7 @@ export function AppLayout() {
     { kind: "page", path: "/harness/cursor", label: "Cursor", icon: cursorIconUrl },
     { kind: "group", label: t("Settings") },
     { kind: "page", path: "/plugins", label: t("Plugins"), icon: flatColorCrystalOscillatorIcon },
-    { kind: "page", path: "/settings", label: t("System settings"), icon: flatColorSettingsIcon },
+    { kind: "page", path: "/settings", label: t("Settings"), icon: flatColorSettingsIcon },
   ];
 
   return <PageLayout className={styles.root}>

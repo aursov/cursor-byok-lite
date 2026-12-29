@@ -72,6 +72,7 @@ async fn setup() -> (
         runtime,
         plugins.clone(),
         NetworkClients::new(store.clone()),
+        false,
     )
     .unwrap();
     let router = byok::router(store.clone(), plugins, shared_provider, None)
@@ -91,10 +92,10 @@ async fn management_settings_enable_the_external_route_without_restart() {
     )
     .await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(
-        serde_json::from_str::<Value>(&body).unwrap()["enabled"],
-        false
-    );
+    let settings = serde_json::from_str::<Value>(&body).unwrap();
+    assert_eq!(settings["enabled"], false);
+    assert_eq!(settings["has_api_key"], false);
+    assert!(settings.get("api_key").is_none());
     let (status, _) = send(
         router.clone(),
         "PUT",

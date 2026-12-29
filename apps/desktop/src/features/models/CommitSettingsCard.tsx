@@ -182,7 +182,7 @@ export function CommitSettingsCard() {
 
   return (
     <>
-      <TitledCard title={t("Commit Message Model Settings")} action={action}>
+      <TitledCard title={t("Commit message")} action={action}>
         <div className={styles.content}>
           <div className={styles.row}>
             <div className={styles.details}>

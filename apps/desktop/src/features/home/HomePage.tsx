@@ -3,7 +3,10 @@ import { api, pluginText, type Overview } from "../../shared/api";
 import { ContributionCalendarChart } from "./charts/ContributionCalendarChart";
 import { DailyTokenUsageChart } from "./charts/DailyTokenUsageChart";
 import { HomeMetrics } from "./metrics/HomeMetrics";
+import { parsePricingDraft, PricingSettingsForm, toPricingDraft, type PricingDraft } from "./PricingSettingsForm";
 import { PageContent } from "../../shell/layout/PageContent";
+import { Modal } from "../../shared/ui/Modal";
+import { useMessage } from "../../shared/ui/message";
 import type { VirtualPageSection } from "../../shell/layout/VirtualPage";
 import { OverviewTimeRangeFilter, type OverviewRangePreset, type QuickPreset } from "./overview/OverviewTimeRangeFilter";
 import { PageActions } from "../../shell/PageActions";
@@ -53,8 +56,9 @@ function presetRange(preset: Exclude<OverviewRangePreset, "custom">, now = new D
 }
 
 export function HomePage() {
-  const { overview, busy, models, plugins } = useAppStore();
+  const { overview, busy, models, plugins, pricing } = useAppStore();
   const { locale } = useI18n();
+  const message = useMessage();
   const [preset, setPreset] = useState<OverviewRangePreset>("month");
   const [quick, setQuick] = useState<QuickPreset | null>(null);
   const [customRange, setCustomRange] = useState<TimeRange | null>(null);
@@ -66,6 +70,9 @@ export function HomePage() {
   const [rangeOverview, setRangeOverview] = useState<Overview | null>(null);
   const [rangeBusy, setRangeBusy] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [pricingModalOpen, setPricingModalOpen] = useState(false);
+  const [pricingDraft, setPricingDraft] = useState<PricingDraft>(() => toPricingDraft(pricing));
+  const [savingPricing, setSavingPricing] = useState(false);
   const selectedRange = preset === "custom" ? customRange : presetRange(preset);
 
   useEffect(() => {
@@ -139,6 +146,31 @@ export function HomePage() {
     await appStore.refresh();
     setRefreshVersion((version) => version + 1);
   };
+  const openPricing = () => {
+    setPricingDraft(toPricingDraft(pricing));
+    setPricingModalOpen(true);
+  };
+  const closePricing = () => {
+    if (savingPricing) return;
+    setPricingModalOpen(false);
+  };
+  const savePricing = async () => {
+    try {
+      setSavingPricing(true);
+      const next = parsePricingDraft(pricingDraft);
+      if (await appStore.updatePricingSettings(next)) {
+        setPricingModalOpen(false);
+        message(t("Pricing settings saved"));
+      } else {
+        const error = appStore.getSnapshot().error;
+        if (error) message(error);
+      }
+    } catch (cause) {
+      message(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setSavingPricing(false);
+    }
+  };
   const iconFor = (type: string) => type === "anthropic" ? claudeIcon : openAiIcon;
   const modelOptions = [
     ...models.map((model) => ({
@@ -169,7 +201,7 @@ export function HomePage() {
     {
       key: "metrics",
       estimatedHeight: 130,
-      content: <HomeMetrics data={metrics} refreshVersion={refreshVersion} />,
+      content: <HomeMetrics data={metrics} refreshVersion={refreshVersion} onEditPricing={openPricing} />,
     },
 
     {
@@ -199,5 +231,16 @@ export function HomePage() {
       onRefresh={() => void refresh()}
     /></PageActions>
     <PageContent title={t("Summary")} sections={sections} />
+    <Modal
+      open={pricingModalOpen}
+      title={t("Token pricing")}
+      busy={savingPricing}
+      onClose={closePricing}
+      onSubmit={() => void savePricing()}
+      submitLabel={t("Save")}
+      closeLabel={t("Cancel")}
+    >
+      <PricingSettingsForm draft={pricingDraft} onChange={setPricingDraft} />
+    </Modal>
   </>;
 }

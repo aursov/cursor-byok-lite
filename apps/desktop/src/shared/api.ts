@@ -114,7 +114,12 @@ export interface PortSettings {
 
 export interface ExternalApiSettings {
   enabled: boolean;
-  api_key: string;
+  has_api_key: boolean;
+}
+
+export interface ExternalApiSettingsInput {
+  enabled: boolean;
+  api_key?: string;
 }
 
 export interface StatisticsStorage {
@@ -529,7 +534,7 @@ export const api = {
   ports: () => request<PortSettings>("/settings/ports"),
   setPorts: (settings: PortSettings) => request<PortSettings>("/settings/ports", { method: "PUT", body: JSON.stringify(settings) }),
   externalApiSettings: () => request<ExternalApiSettings>("/settings/external-api"),
-  setExternalApiSettings: (settings: ExternalApiSettings) => request<ExternalApiSettings>("/settings/external-api", { method: "PUT", body: JSON.stringify(settings) }),
+  setExternalApiSettings: (settings: ExternalApiSettingsInput) => request<ExternalApiSettings>("/settings/external-api", { method: "PUT", body: JSON.stringify(settings) }),
   statisticsStorage: () => request<StatisticsStorage>("/settings/storage/statistics"),
   clearStatisticsStorage: (scope: StatisticsStorageScope) => request<StatisticsStorage>("/settings/storage/statistics", { method: "DELETE", body: JSON.stringify({ scope }) }),
   proxySettings: () => request<ProxySettings>("/settings/proxy"),

@@ -23,8 +23,9 @@ use crate::{
     plugin::{PluginDescriptor, PluginRegistry, PluginRuntime, PluginRuntimeStatus},
     provider::{is_valid_response_event, ModelEvent, Provider},
     store::{
-        CommitSettings, DesktopSettings, ExternalApiSettings, PortSettings, ProxySettings,
-        ProxySettingsInput, StatisticsStorage, Store, TokenPricingSettings,
+        CommitSettings, DesktopSettings, ExternalApiSettings, ExternalApiSettingsInput,
+        PortSettings, ProxySettings, ProxySettingsInput, StatisticsStorage, Store,
+        TokenPricingSettings,
     },
     Error, Result,
 };
@@ -148,9 +149,10 @@ impl ControlService {
         plugin_runtime: PluginRuntime,
         plugins: PluginRegistry,
         clients: crate::network::NetworkClients,
+        debug: bool,
     ) -> Result<Self> {
         Ok(Self {
-            cursor_harness: CursorHarness::new(store.clone())?,
+            cursor_harness: CursorHarness::new(store.clone(), debug)?,
             store,
             provider,
             plugin_runtime,
@@ -325,7 +327,9 @@ impl ControlService {
     }
 
     async fn unhide_cursor_models_if_taken_over(&self, model_hashes: &[String]) {
-        if !self.store.cursor_takeover_enabled().await.unwrap_or(false) {
+        if crate::config::debug_enabled()
+            || !self.store.cursor_takeover_enabled().await.unwrap_or(false)
+        {
             return;
         }
         if let Err(error) =
@@ -658,6 +662,13 @@ impl ControlService {
         settings: ExternalApiSettings,
     ) -> Result<ExternalApiSettings> {
         self.store.set_external_api_settings(settings).await
+    }
+
+    pub async fn apply_external_api_settings(
+        &self,
+        settings: ExternalApiSettingsInput,
+    ) -> Result<ExternalApiSettings> {
+        self.store.apply_external_api_settings(settings).await
     }
 
     pub async fn set_ports(&self, settings: PortSettings) -> Result<PortSettings> {

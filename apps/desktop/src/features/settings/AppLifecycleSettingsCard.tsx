@@ -84,7 +84,7 @@ export function AppLifecycleSettingsCard() {
     }
   };
 
-  return <TitledCard title={t("Application")}>
+  return <TitledCard title={t("Startup and window behavior")}>
     <div className={styles.row}>
       <div>
         <strong>{t("Launch at login")}</strong>
