@@ -502,7 +502,12 @@ mod tests {
             .unwrap();
         let summary = user("summary", "compacted");
         let checkpoint = store
-            .replace_checkpoint(&conversation_id, &run_id, checkpoint, &[summary.clone()])
+            .replace_checkpoint(
+                &conversation_id,
+                &run_id,
+                checkpoint,
+                std::slice::from_ref(&summary),
+            )
             .await
             .unwrap();
         let compacted = store.load_checkpoint_messages(checkpoint).await.unwrap();
@@ -523,7 +528,13 @@ mod tests {
         let (_directory, store, conversation_id, run_id, checkpoint) = claimed().await;
         let first = user("user-1", "hello");
         let checkpoint = store
-            .append_checkpoint(&conversation_id, &run_id, checkpoint, &[], &[first.clone()])
+            .append_checkpoint(
+                &conversation_id,
+                &run_id,
+                checkpoint,
+                &[],
+                std::slice::from_ref(&first),
+            )
             .await
             .unwrap();
         let second = user("user-2", "again");
@@ -533,7 +544,7 @@ mod tests {
                 &run_id,
                 checkpoint,
                 &[],
-                &[second.clone()],
+                std::slice::from_ref(&second),
             )
             .await
             .unwrap();
@@ -554,7 +565,7 @@ mod tests {
                 &run_id,
                 checkpoint,
                 &current,
-                &[first.clone()],
+                std::slice::from_ref(&first),
             )
             .await
             .unwrap();
@@ -621,7 +632,13 @@ mod tests {
         let first = user("user-1", "hello");
         let second = assistant("assistant-1", "ok");
         let after_user = store
-            .append_checkpoint(&conversation_id, &run_id, base, &[], &[first.clone()])
+            .append_checkpoint(
+                &conversation_id,
+                &run_id,
+                base,
+                &[],
+                std::slice::from_ref(&first),
+            )
             .await
             .unwrap();
         let current = store.load_checkpoint_messages(after_user).await.unwrap();
@@ -631,7 +648,7 @@ mod tests {
                 &run_id,
                 after_user,
                 &current,
-                &[second.clone()],
+                std::slice::from_ref(&second),
             )
             .await
             .unwrap();

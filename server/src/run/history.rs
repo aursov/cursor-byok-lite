@@ -268,7 +268,13 @@ mod tests {
             .unwrap();
         let message = CanonicalMessage::text("user-1", Role::User, Origin::User, "hello");
         let next = store
-            .append_checkpoint(&conversation_id, &run_id, base, &[], &[message.clone()])
+            .append_checkpoint(
+                &conversation_id,
+                &run_id,
+                base,
+                &[],
+                std::slice::from_ref(&message),
+            )
             .await
             .unwrap();
         let mut history = RunHistory::load(&store, base).await.unwrap();
