@@ -4,13 +4,13 @@ use std::collections::HashSet;
 use tokio_util::sync::CancellationToken;
 
 use crate::{
-    model::{CheckpointId, PreparedRun, ToolCall, ToolResult, ToolRoundAssistant, ToolRoundId},
+    model::{PreparedRun, ToolCall, ToolResult, ToolRoundAssistant, ToolRoundId},
     store::Store,
 };
 
 use super::{
-    CommitBarrier, CommitCause, MessageBatch, MessagesCommitted, RunCommand, RunEvent, RunFailure,
-    RunOutcome, RunPort,
+    history::RunHistory, CommitBarrier, CommitCause, MessageBatch, RunCommand, RunEvent,
+    RunFailure, RunOutcome, RunPort,
 };
 
 pub(super) struct ToolRound {
@@ -25,10 +25,10 @@ pub(super) async fn execute(
     prepared: &PreparedRun,
     client: &mut RunPort,
     cancellation: &CancellationToken,
-    mut checkpoint: CheckpointId,
+    history: &mut RunHistory,
     round: ToolRound,
     insertions: Vec<MessageBatch>,
-) -> std::result::Result<CheckpointId, RunOutcome> {
+) -> std::result::Result<(), RunOutcome> {
     let ToolRound {
         id: round_id,
         assistant,
@@ -39,7 +39,7 @@ pub(super) async fn execute(
         .create_tool_round(
             &round_id,
             &prepared.run_id,
-            checkpoint,
+            history.checkpoint_id(),
             &assistant,
             &calls,
             recovered_started_at_ms,
@@ -48,18 +48,17 @@ pub(super) async fn execute(
         .map_err(failed)?;
     tracing::info!(
         round_id = %round_id,
-        checkpoint_id = checkpoint.0,
+        checkpoint_id = history.checkpoint_id().0,
         calls = calls.len(),
         "tool round started"
     );
     send(
         client,
-        RunEvent::MessagesCommitted(MessagesCommitted {
-            checkpoint_id: checkpoint,
-            tool_round_version: 0,
-            cause: CommitCause::ToolRoundStarted(round_id.clone()),
-            barrier: CommitBarrier::None,
-        }),
+        RunEvent::MessagesCommitted(history.committed(
+            CommitCause::ToolRoundStarted(round_id.clone()),
+            CommitBarrier::None,
+            0,
+        )),
     )
     .await?;
     send(
@@ -85,8 +84,9 @@ pub(super) async fn execute(
                 if completed_call_ids.contains(&call_id) {
                     continue;
                 }
-                let committed = store
+                let committed = history
                     .commit_tool_result(
+                        store,
                         &prepared.conversation_id,
                         &prepared.run_id,
                         &round_id,
@@ -94,12 +94,11 @@ pub(super) async fn execute(
                     )
                     .await
                     .map_err(failed)?;
-                checkpoint = committed.checkpoint_id;
                 completed_call_ids.insert(call_id.clone());
                 tracing::info!(
                     round_id = %round_id,
                     call_id,
-                    checkpoint_id = checkpoint.0,
+                    checkpoint_id = history.checkpoint_id().0,
                     tool_round_version = committed.tool_round_version,
                     completion_seq = committed.completion_seq,
                     settled = committed.settled,
@@ -114,15 +113,14 @@ pub(super) async fn execute(
                 };
                 send(
                     client,
-                    RunEvent::MessagesCommitted(MessagesCommitted {
-                        checkpoint_id: checkpoint,
-                        tool_round_version: committed.tool_round_version,
-                        cause: CommitCause::ToolResult {
+                    RunEvent::MessagesCommitted(history.committed(
+                        CommitCause::ToolResult {
                             call_id,
                             interrupted: false,
                         },
                         barrier,
-                    }),
+                        committed.tool_round_version,
+                    )),
                 )
                 .await?;
                 if let Some(ready) = ready {
@@ -140,8 +138,9 @@ pub(super) async fn execute(
                         is_error: true,
                         image: None,
                     };
-                    let committed = store
+                    let committed = history
                         .commit_tool_result(
+                            store,
                             &prepared.conversation_id,
                             &prepared.run_id,
                             &round_id,
@@ -149,7 +148,6 @@ pub(super) async fn execute(
                         )
                         .await
                         .map_err(failed)?;
-                    checkpoint = committed.checkpoint_id;
                     let (barrier, ready) = if committed.settled {
                         let (barrier, ready) = CommitBarrier::before_continue();
                         (barrier, Some(ready))
@@ -158,59 +156,55 @@ pub(super) async fn execute(
                     };
                     send(
                         client,
-                        RunEvent::MessagesCommitted(MessagesCommitted {
-                            checkpoint_id: checkpoint,
-                            tool_round_version: committed.tool_round_version,
-                            cause: CommitCause::ToolResult {
+                        RunEvent::MessagesCommitted(history.committed(
+                            CommitCause::ToolResult {
                                 call_id: call.call_id.clone(),
                                 interrupted: true,
                             },
                             barrier,
-                        }),
+                            committed.tool_round_version,
+                        )),
                     )
                     .await?;
                     if let Some(ready) = ready {
                         super::engine::wait_for_state_ready(ready, cancellation).await?;
                     }
                 }
-                checkpoint = super::messages::append_batches(
+                super::messages::append_batches(
                     store,
                     prepared,
                     client,
                     cancellation,
-                    checkpoint,
+                    history,
                     pending_insertions,
                 )
-                .await?
-                .0;
-                checkpoint = super::messages::append_batches(
+                .await?;
+                super::messages::append_batches(
                     store,
                     prepared,
                     client,
                     cancellation,
-                    checkpoint,
+                    history,
                     vec![messages],
                 )
-                .await?
-                .0;
-                return Ok(checkpoint);
+                .await?;
+                return Ok(());
             }
             Some(RunCommand::InsertMessages(insertion)) => pending_insertions.push(insertion),
             Some(RunCommand::Cancel) => return Err(RunOutcome::Cancelled),
             None => return Err(client_failure()),
         }
     }
-    checkpoint = super::messages::append_batches(
+    super::messages::append_batches(
         store,
         prepared,
         client,
         cancellation,
-        checkpoint,
+        history,
         pending_insertions,
     )
-    .await?
-    .0;
-    Ok(checkpoint)
+    .await?;
+    Ok(())
 }
 
 async fn send(client: &RunPort, event: RunEvent) -> std::result::Result<(), RunOutcome> {

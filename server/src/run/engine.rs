@@ -15,9 +15,9 @@ use crate::{
 
 use super::{
     consume_model_cycle,
+    history::RunHistory,
     model_retry::{should_retry, MODEL_RETRY_DELAY},
-    CommitBarrier, CommitCause, MessagesCommitted, RunCommand, RunEvent, RunFailure, RunOutcome,
-    RunPort,
+    CommitBarrier, CommitCause, RunCommand, RunEvent, RunFailure, RunOutcome, RunPort,
 };
 
 pub struct RunEngine {
@@ -93,11 +93,15 @@ impl RunEngine {
     async fn run_claimed(
         &self,
         prepared: &PreparedRun,
-        mut checkpoint: crate::model::CheckpointId,
+        head_checkpoint_id: crate::model::CheckpointId,
         client: &mut RunPort,
         cancellation: &CancellationToken,
     ) -> (RunOutcome, Option<Usage>) {
         let mut usage = None;
+        let mut history = match RunHistory::load(&self.store, head_checkpoint_id).await {
+            Ok(history) => history,
+            Err(error) => return (RunOutcome::Failed(error.into()), usage),
+        };
         let mut context_usage_anchor = match self
             .store
             .latest_context_usage(prepared.conversation_id.as_str())
@@ -107,26 +111,22 @@ impl RunEngine {
             Err(error) => return (RunOutcome::Failed(error.into()), usage),
         };
         tracing::info!(
-            checkpoint_id = checkpoint.0,
+            checkpoint_id = history.checkpoint_id().0,
             "Run claimed conversation ownership"
         );
         if !prepared.initial_messages.is_empty() {
             let mut changed = false;
             for message in &prepared.initial_messages {
-                match self
-                    .store
-                    .append_message_once(
+                match history
+                    .append_once(
+                        &self.store,
                         &prepared.conversation_id,
                         &prepared.run_id,
-                        checkpoint,
                         message,
                     )
                     .await
                 {
-                    Ok((next, inserted)) => {
-                        checkpoint = next;
-                        changed |= inserted;
-                    }
+                    Ok(inserted) => changed |= inserted,
                     Err(error) => return (RunOutcome::Failed(error.into()), usage),
                 }
             }
@@ -134,12 +134,11 @@ impl RunEngine {
                 let (barrier, ready) = CommitBarrier::before_continue();
                 if emit(
                     client,
-                    RunEvent::MessagesCommitted(MessagesCommitted {
-                        checkpoint_id: checkpoint,
-                        tool_round_version: 0,
-                        cause: CommitCause::InitialMessages,
+                    RunEvent::MessagesCommitted(history.committed(
+                        CommitCause::InitialMessages,
                         barrier,
-                    }),
+                        0,
+                    )),
                 )
                 .await
                 .is_err()
@@ -156,12 +155,12 @@ impl RunEngine {
             pending_tool_round: Some(round),
         } = &prepared.action
         {
-            checkpoint = match super::tool_round::execute(
+            if let Err(outcome) = super::tool_round::execute(
                 &self.store,
                 prepared,
                 client,
                 cancellation,
-                checkpoint,
+                &mut history,
                 super::tool_round::ToolRound {
                     id: ToolRoundId::new(format!("{}:round:resume", prepared.run_id)),
                     assistant: round.assistant.clone(),
@@ -172,9 +171,8 @@ impl RunEngine {
             )
             .await
             {
-                Ok(checkpoint) => checkpoint,
-                Err(outcome) => return (outcome, usage),
-            };
+                return (outcome, usage);
+            }
         }
 
         // A provider refusal for an over-limit prompt triggers one compaction
@@ -185,17 +183,17 @@ impl RunEngine {
             if cancellation.is_cancelled() {
                 return (RunOutcome::Cancelled, usage);
             }
-            let messages = match self.store.load_checkpoint_messages(checkpoint).await {
-                Ok(messages) => messages,
-                Err(error) => return (RunOutcome::Failed(error.into()), usage),
-            };
-            let history = match crate::model::project_messages(&messages) {
-                Ok(history) => history,
+            let projected = match crate::model::project_messages(history.messages()) {
+                Ok(projected) => projected,
                 Err(error) => return (RunOutcome::Failed(error.into()), usage),
             };
             let compaction_estimate = (prepared.action != RunAction::Compact)
                 .then(|| {
-                    super::compaction::compaction_estimate(prepared, &history, context_usage_anchor)
+                    super::compaction::compaction_estimate(
+                        prepared,
+                        &projected,
+                        context_usage_anchor,
+                    )
                 })
                 .flatten();
             if let Some(estimated_tokens) = compaction_estimate {
@@ -209,11 +207,10 @@ impl RunEngine {
                     return (client_failure(), usage);
                 }
                 match self
-                    .auto_compact(prepared, checkpoint, &messages, client, cancellation)
+                    .auto_compact(prepared, &mut history, client, cancellation)
                     .await
                 {
-                    Ok((next_checkpoint, compaction_usage)) => {
-                        checkpoint = next_checkpoint;
+                    Ok(compaction_usage) => {
                         context_usage_anchor = None;
                         if let Some(compaction_usage) = compaction_usage {
                             accumulate_usage(&mut usage, compaction_usage);
@@ -229,29 +226,33 @@ impl RunEngine {
             };
             tracing::debug!(
                 provider_call_index,
-                checkpoint_id = checkpoint.0,
+                checkpoint_id = history.checkpoint_id().0,
                 "starting model call"
             );
-            let mut history = history;
-            if let Err(error) = hydrate_tool_images(&self.store, &mut history).await {
+            let mut projected = projected;
+            if let Err(error) = hydrate_tool_images(&self.store, &mut projected).await {
                 return (RunOutcome::Failed(error.into()), usage);
             }
             // The usage anchor counts persisted messages only; a transient
             // tail is provider-visible but never committed.
-            let anchored_messages = history.len();
-            let history = if prepared.action == RunAction::Compact {
+            let anchored_messages = projected.len();
+            let projected = if prepared.action == RunAction::Compact {
                 super::history::user_terminated(
-                    history,
+                    projected,
                     "compaction:instruction",
                     super::compaction::INSTRUCTIONS,
                 )
             } else {
-                super::history::user_terminated(history, CONTINUE_MESSAGE_ID, CONTINUE_INSTRUCTION)
+                super::history::user_terminated(
+                    projected,
+                    CONTINUE_MESSAGE_ID,
+                    CONTINUE_INSTRUCTION,
+                )
             };
             let request = crate::model::ModelRequest {
                 prompt: prepared.prompt.clone(),
                 model: prepared.model.clone(),
-                history,
+                history: projected,
             };
             let mut retries = 0_u32;
             let mut pending_insertions = Vec::new();
@@ -337,32 +338,30 @@ impl RunEngine {
                             if emit(client, RunEvent::CycleInterrupted).await.is_err() {
                                 return (client_failure(), usage);
                             }
-                            checkpoint = match super::messages::append_batches(
+                            if let Err(outcome) = super::messages::append_batches(
                                 &self.store,
                                 prepared,
                                 client,
                                 cancellation,
-                                checkpoint,
+                                &mut history,
                                 std::mem::take(&mut pending_insertions),
                             )
                             .await
                             {
-                                Ok((checkpoint, _)) => checkpoint,
-                                Err(outcome) => return (outcome, usage),
-                            };
-                            checkpoint = match super::messages::append_batches(
+                                return (outcome, usage);
+                            }
+                            if let Err(outcome) = super::messages::append_batches(
                                 &self.store,
                                 prepared,
                                 client,
                                 cancellation,
-                                checkpoint,
+                                &mut history,
                                 vec![interruption],
                             )
                             .await
                             {
-                                Ok((checkpoint, _)) => checkpoint,
-                                Err(outcome) => return (outcome, usage),
-                            };
+                                return (outcome, usage);
+                            }
                             continue 'model;
                         },
                         result = &mut cycle => break result,
@@ -398,34 +397,27 @@ impl RunEngine {
                         {
                             tracing::warn!(
                                 provider_call_index,
-                                checkpoint_id = checkpoint.0,
+                                checkpoint_id = history.checkpoint_id().0,
                                 "provider rejected the prompt as over-limit; compacting and retrying"
                             );
                             overflow_compacted = true;
-                            checkpoint = match super::messages::append_batches(
+                            if let Err(outcome) = super::messages::append_batches(
                                 &self.store,
                                 prepared,
                                 client,
                                 cancellation,
-                                checkpoint,
+                                &mut history,
                                 std::mem::take(&mut pending_insertions),
                             )
                             .await
                             {
-                                Ok((checkpoint, _)) => checkpoint,
-                                Err(outcome) => return (outcome, usage),
-                            };
-                            let messages =
-                                match self.store.load_checkpoint_messages(checkpoint).await {
-                                    Ok(messages) => messages,
-                                    Err(error) => return (RunOutcome::Failed(error.into()), usage),
-                                };
+                                return (outcome, usage);
+                            }
                             match self
-                                .auto_compact(prepared, checkpoint, &messages, client, cancellation)
+                                .auto_compact(prepared, &mut history, client, cancellation)
                                 .await
                             {
-                                Ok((next_checkpoint, compaction_usage)) => {
-                                    checkpoint = next_checkpoint;
+                                Ok(compaction_usage) => {
                                     context_usage_anchor = None;
                                     if let Some(compaction_usage) = compaction_usage {
                                         accumulate_usage(&mut usage, compaction_usage);
@@ -446,7 +438,7 @@ impl RunEngine {
                             max_retries = super::model_retry::MAX_MODEL_RETRIES,
                             delay_ms = MODEL_RETRY_DELAY.as_millis() as u64,
                             %message,
-                            checkpoint_id = checkpoint.0,
+                            checkpoint_id = history.checkpoint_id().0,
                             "model attempt failed; retrying from current checkpoint"
                         );
                         if emit(
@@ -491,32 +483,30 @@ impl RunEngine {
                                     if emit(client, RunEvent::CycleInterrupted).await.is_err() {
                                         return (client_failure(), usage);
                                     }
-                                    checkpoint = match super::messages::append_batches(
+                                    if let Err(outcome) = super::messages::append_batches(
                                         &self.store,
                                         prepared,
                                         client,
                                         cancellation,
-                                        checkpoint,
+                                        &mut history,
                                         std::mem::take(&mut pending_insertions),
                                     )
                                     .await
                                     {
-                                        Ok((checkpoint, _)) => checkpoint,
-                                        Err(outcome) => return (outcome, usage),
-                                    };
-                                    checkpoint = match super::messages::append_batches(
+                                        return (outcome, usage);
+                                    }
+                                    if let Err(outcome) = super::messages::append_batches(
                                         &self.store,
                                         prepared,
                                         client,
                                         cancellation,
-                                        checkpoint,
+                                        &mut history,
                                         vec![interruption],
                                     )
                                     .await
                                     {
-                                        Ok((checkpoint, _)) => checkpoint,
-                                        Err(outcome) => return (outcome, usage),
-                                    };
+                                        return (outcome, usage);
+                                    }
                                     continue 'model;
                                 }
                                 _ = cancellation.cancelled() => {
@@ -570,33 +560,30 @@ impl RunEngine {
                     },
                     runtime_event_id: Some(event_id),
                 };
-                checkpoint = match self
-                    .store
-                    .replace_checkpoint(
+                if let Err(error) = history
+                    .replace(
+                        &self.store,
                         &prepared.conversation_id,
                         &prepared.run_id,
-                        checkpoint,
-                        &[summary_message],
+                        vec![summary_message],
                     )
                     .await
                 {
-                    Ok(checkpoint) => checkpoint,
-                    Err(error) => return (RunOutcome::Failed(error.into()), usage),
-                };
+                    return (RunOutcome::Failed(error.into()), usage);
+                }
                 if !pending_insertions.is_empty() {
-                    checkpoint = match super::messages::append_batches(
+                    if let Err(outcome) = super::messages::append_batches(
                         &self.store,
                         prepared,
                         client,
                         cancellation,
-                        checkpoint,
+                        &mut history,
                         pending_insertions,
                     )
                     .await
                     {
-                        Ok((next, _)) => next,
-                        Err(outcome) => return (outcome, usage),
-                    };
+                        return (outcome, usage);
+                    }
                 }
                 client.phase.begin_finalizing();
                 let closing_insertions = match super::messages::drain_accepted(client) {
@@ -604,29 +591,27 @@ impl RunEngine {
                     Err(outcome) => return (outcome, usage),
                 };
                 if !closing_insertions.is_empty() {
-                    checkpoint = match super::messages::append_batches(
+                    if let Err(outcome) = super::messages::append_batches(
                         &self.store,
                         prepared,
                         client,
                         cancellation,
-                        checkpoint,
+                        &mut history,
                         closing_insertions,
                     )
                     .await
                     {
-                        Ok((next, _)) => next,
-                        Err(outcome) => return (outcome, usage),
-                    };
+                        return (outcome, usage);
+                    }
                 }
                 let (barrier, ready) = CommitBarrier::before_continue();
                 if emit(
                     client,
-                    RunEvent::MessagesCommitted(MessagesCommitted {
-                        checkpoint_id: checkpoint,
-                        tool_round_version: 0,
-                        cause: CommitCause::Compaction { summary },
+                    RunEvent::MessagesCommitted(history.committed(
+                        CommitCause::Compaction { summary },
                         barrier,
-                    }),
+                        0,
+                    )),
                 )
                 .await
                 .is_err()
@@ -653,34 +638,29 @@ impl RunEngine {
                     },
                     runtime_event_id: None,
                 };
-                checkpoint = match self
-                    .store
-                    .append_checkpoint(
+                if let Err(error) = history
+                    .append(
+                        &self.store,
                         &prepared.conversation_id,
                         &prepared.run_id,
-                        checkpoint,
                         &[assistant],
                     )
                     .await
                 {
-                    Ok(checkpoint) => checkpoint,
-                    Err(error) => return (RunOutcome::Failed(error.into()), usage),
-                };
+                    return (RunOutcome::Failed(error.into()), usage);
+                }
                 if !pending_insertions.is_empty() {
                     let inserted = match super::messages::append_batches(
                         &self.store,
                         prepared,
                         client,
                         cancellation,
-                        checkpoint,
+                        &mut history,
                         pending_insertions,
                     )
                     .await
                     {
-                        Ok((next, inserted)) => {
-                            checkpoint = next;
-                            inserted
-                        }
+                        Ok(inserted) => inserted,
                         Err(outcome) => return (outcome, usage),
                     };
                     if inserted {
@@ -693,31 +673,29 @@ impl RunEngine {
                     Err(outcome) => return (outcome, usage),
                 };
                 if !closing_insertions.is_empty() {
-                    checkpoint = match super::messages::append_batches(
+                    if let Err(outcome) = super::messages::append_batches(
                         &self.store,
                         prepared,
                         client,
                         cancellation,
-                        checkpoint,
+                        &mut history,
                         closing_insertions,
                     )
                     .await
                     {
-                        Ok((next, _)) => next,
-                        Err(outcome) => return (outcome, usage),
-                    };
+                        return (outcome, usage);
+                    }
                     client.phase.resume_running();
                     continue 'model;
                 }
                 let (barrier, ready) = CommitBarrier::before_continue();
                 if emit(
                     client,
-                    RunEvent::MessagesCommitted(MessagesCommitted {
-                        checkpoint_id: checkpoint,
-                        tool_round_version: 0,
-                        cause: CommitCause::FinalTurn,
+                    RunEvent::MessagesCommitted(history.committed(
+                        CommitCause::FinalTurn,
                         barrier,
-                    }),
+                        0,
+                    )),
                 )
                 .await
                 .is_err()
@@ -732,12 +710,12 @@ impl RunEngine {
 
             let round_id =
                 ToolRoundId::new(format!("{}:round:{provider_call_index}", prepared.run_id));
-            checkpoint = match super::tool_round::execute(
+            if let Err(outcome) = super::tool_round::execute(
                 &self.store,
                 prepared,
                 client,
                 cancellation,
-                checkpoint,
+                &mut history,
                 super::tool_round::ToolRound {
                     id: round_id,
                     assistant: ToolRoundAssistant {
@@ -753,29 +731,27 @@ impl RunEngine {
             )
             .await
             {
-                Ok(checkpoint) => checkpoint,
-                Err(outcome) => return (outcome, usage),
-            };
+                return (outcome, usage);
+            }
         }
     }
 
     async fn auto_compact(
         &self,
         prepared: &PreparedRun,
-        checkpoint: crate::model::CheckpointId,
-        messages: &[CanonicalMessage],
+        history: &mut RunHistory,
         client: &mut RunPort,
         cancellation: &CancellationToken,
-    ) -> std::result::Result<(crate::model::CheckpointId, Option<Usage>), RunOutcome> {
+    ) -> std::result::Result<Option<Usage>, RunOutcome> {
         let current_ids = prepared
             .initial_messages
             .iter()
             .map(|message| message.message_id.as_str())
             .collect::<HashSet<_>>();
         let (compactable, retained_request_context) =
-            super::compaction::partition(messages, &current_ids);
+            super::compaction::partition(history.messages(), &current_ids);
         if compactable.is_empty() {
-            let projected = crate::model::project_messages(messages)
+            let projected = crate::model::project_messages(history.messages())
                 .map_err(|error| RunOutcome::Failed(error.into()))?;
             let message = super::compaction::validate_compacted(prepared, &projected)
                 .err()
@@ -794,9 +770,12 @@ impl RunEngine {
             .begin_provider_call(&prepared.run_id)
             .await
             .map_err(|error| RunOutcome::Failed(error.into()))?;
-        let history = crate::model::project_messages(&compactable)
-            .map(|history| {
-                super::compaction::compaction_history(history, prepared.model.context_window_tokens)
+        let compact_history = crate::model::project_messages(&compactable)
+            .map(|projected| {
+                super::compaction::compaction_history(
+                    projected,
+                    prepared.model.context_window_tokens,
+                )
             })
             .map_err(|error| RunOutcome::Failed(error.into()))?;
         let mut model = prepared.model.clone();
@@ -814,7 +793,7 @@ impl RunEngine {
                     tools: Vec::new(),
                 },
                 model,
-                history,
+                history: compact_history,
             },
         };
         let cycle_cancellation = cancellation.child_token();
@@ -911,25 +890,23 @@ impl RunEngine {
             .map_err(|error| RunOutcome::Failed(error.into()))?;
         super::compaction::validate_compacted(prepared, &projected_replacement)
             .map_err(|message| RunOutcome::Failed(RunFailure::Protocol(message)))?;
-        let mut checkpoint = self
-            .store
-            .replace_checkpoint(
+        history
+            .replace(
+                &self.store,
                 &prepared.conversation_id,
                 &prepared.run_id,
-                checkpoint,
-                &replacement,
+                replacement,
             )
             .await
             .map_err(|error| RunOutcome::Failed(error.into()))?;
         let (barrier, ready) = CommitBarrier::before_continue();
         emit(
             client,
-            RunEvent::MessagesCommitted(MessagesCommitted {
-                checkpoint_id: checkpoint,
-                tool_round_version: 0,
-                cause: CommitCause::Compaction { summary },
+            RunEvent::MessagesCommitted(history.committed(
+                CommitCause::Compaction { summary },
                 barrier,
-            }),
+                0,
+            )),
         )
         .await
         .map_err(|_| client_failure())?;
@@ -940,29 +917,27 @@ impl RunEngine {
         emit(client, RunEvent::UsageSnapshot(context_usage_snapshot(0)))
             .await
             .map_err(|_| client_failure())?;
-        checkpoint = super::messages::append_batches(
+        super::messages::append_batches(
             &self.store,
             prepared,
             client,
             cancellation,
-            checkpoint,
+            history,
             pending_insertions,
         )
-        .await?
-        .0;
+        .await?;
         if let Some(messages) = break_messages {
-            checkpoint = super::messages::append_batches(
+            super::messages::append_batches(
                 &self.store,
                 prepared,
                 client,
                 cancellation,
-                checkpoint,
+                history,
                 vec![messages],
             )
-            .await?
-            .0;
+            .await?;
         }
-        Ok((checkpoint, compaction_usage))
+        Ok(compaction_usage)
     }
 }
 

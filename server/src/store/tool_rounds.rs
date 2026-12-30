@@ -30,12 +30,14 @@ pub struct ToolRoundSnapshot {
     pub created_at_ms: u64,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ToolCommit {
     pub checkpoint_id: CheckpointId,
+    pub base_checkpoint_id: CheckpointId,
     pub tool_round_version: u64,
     pub completion_seq: u64,
     pub settled: bool,
+    pub added: Vec<CanonicalMessage>,
 }
 
 impl Store {
@@ -116,6 +118,8 @@ impl Store {
         run_id: &RunId,
         round_id: &ToolRoundId,
         result: &ToolResult,
+        current_checkpoint_id: CheckpointId,
+        current_messages: &[CanonicalMessage],
     ) -> Result<ToolCommit> {
         let _write = self.writes.lock().await;
         let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
@@ -167,6 +171,13 @@ impl Store {
             .bind(run_id.as_str())
             .fetch_one(&mut *tx)
             .await?;
+        let loaded;
+        let current = if current_checkpoint_id.0 == head {
+            current_messages
+        } else {
+            loaded = Self::load_checkpoint_messages_tx(&mut tx, head).await?;
+            loaded.as_slice()
+        };
         let call_index = call.get::<i64, _>(0) as usize;
         let name: String = call.get(1);
         let arguments_text: String = call.get(2);
@@ -208,12 +219,14 @@ impl Store {
             }),
             runtime_event_id: None,
         };
+        let added = [assistant_message, result_message];
         let checkpoint = Self::append_checkpoint_tx(
             &mut tx,
             conversation_id,
             run_id,
             CheckpointId(head),
-            &[assistant_message, result_message],
+            current,
+            &added,
         )
         .await?;
 
@@ -252,9 +265,11 @@ impl Store {
         tx.commit().await?;
         Ok(ToolCommit {
             checkpoint_id: checkpoint,
+            base_checkpoint_id: CheckpointId(head),
             tool_round_version: (version + 1) as u64,
             completion_seq: completion_seq as u64,
             settled,
+            added: added.to_vec(),
         })
     }
 

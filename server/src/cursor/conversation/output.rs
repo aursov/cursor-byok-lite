@@ -571,10 +571,10 @@ impl ConversationOutput {
                                 .jobs
                                 .send(CheckpointJob {
                                     kind: CheckpointKind::Compaction {
-                                        checkpoint_id: state.checkpoint_id,
                                         summary: summary.clone(),
                                         result: sender,
                                     },
+                                    messages: state.messages.clone(),
                                     presentation: presentation.take(),
                                     context_tokens: None,
                                     ready: None,
@@ -607,10 +607,8 @@ impl ConversationOutput {
                             worker
                                 .jobs
                                 .send(CheckpointJob {
-                                    kind: CheckpointKind::Final {
-                                        checkpoint_id: state.checkpoint_id,
-                                        result: sender,
-                                    },
+                                    kind: CheckpointKind::Final { result: sender },
+                                    messages: state.messages.clone(),
                                     presentation: presentation.take(),
                                     context_tokens,
                                     ready: None,
@@ -636,8 +634,8 @@ impl ConversationOutput {
                                 .send(CheckpointJob {
                                     kind: CheckpointKind::ToolStarted {
                                         round_id: round_id.clone(),
-                                        stable_checkpoint_id: state.checkpoint_id,
                                     },
+                                    messages: state.messages.clone(),
                                     presentation: presentation.take(),
                                     context_tokens,
                                     ready: None,
@@ -654,7 +652,8 @@ impl ConversationOutput {
                             worker
                                 .jobs
                                 .send(CheckpointJob {
-                                    kind: CheckpointKind::ToolSettled(state.checkpoint_id),
+                                    kind: CheckpointKind::ToolSettled,
+                                    messages: state.messages.clone(),
                                     presentation: presentation.take(),
                                     context_tokens,
                                     ready: Some(ready),
@@ -686,10 +685,8 @@ impl ConversationOutput {
                             worker
                                 .jobs
                                 .send(CheckpointJob {
-                                    kind: CheckpointKind::ToolStarted {
-                                        round_id,
-                                        stable_checkpoint_id: state.checkpoint_id,
-                                    },
+                                    kind: CheckpointKind::ToolStarted { round_id },
+                                    messages: state.messages.clone(),
                                     presentation: presentation.take(),
                                     context_tokens,
                                     ready: None,
@@ -702,7 +699,8 @@ impl ConversationOutput {
                             worker
                                 .jobs
                                 .send(CheckpointJob {
-                                    kind: CheckpointKind::Settled(state.checkpoint_id),
+                                    kind: CheckpointKind::Settled,
+                                    messages: state.messages.clone(),
                                     presentation: presentation.take(),
                                     context_tokens,
                                     ready: requires_ready.then_some(ready),

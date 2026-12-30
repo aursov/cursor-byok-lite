@@ -1,10 +1,11 @@
 //! Defines Run events and terminal outcomes.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use tokio::sync::oneshot;
 
-use crate::model::{CheckpointId, ToolCall, ToolRoundId, Usage};
+use crate::model::{CanonicalMessage, CheckpointId, ToolCall, ToolRoundId, Usage};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RunFailure {
@@ -94,6 +95,7 @@ impl CommitBarrier {
 #[derive(Debug)]
 pub struct MessagesCommitted {
     pub checkpoint_id: CheckpointId,
+    pub messages: Arc<[CanonicalMessage]>,
     pub tool_round_version: u64,
     pub cause: CommitCause,
     pub barrier: CommitBarrier,

@@ -3,14 +3,15 @@
 use tokio_util::sync::CancellationToken;
 
 use crate::{
-    model::{CanonicalMessage, CheckpointId, PreparedRun},
+    model::{CanonicalMessage, PreparedRun},
     store::Store,
 };
 
 use super::{
     engine::{client_failure, emit, wait_for_state_ready},
-    CommandResult, CommitBarrier, CommitCause, MessageBatch, MessagesCommitted, RunCommand,
-    RunEvent, RunFailure, RunOutcome, RunPort,
+    history::RunHistory,
+    CommandResult, CommitBarrier, CommitCause, MessageBatch, RunCommand, RunEvent, RunFailure,
+    RunOutcome, RunPort,
 };
 
 pub(super) async fn append_batches(
@@ -18,16 +19,15 @@ pub(super) async fn append_batches(
     prepared: &PreparedRun,
     client: &mut RunPort,
     cancellation: &CancellationToken,
-    mut checkpoint: CheckpointId,
+    history: &mut RunHistory,
     batches: Vec<MessageBatch>,
-) -> Result<(CheckpointId, bool), RunOutcome> {
+) -> Result<bool, RunOutcome> {
     let mut inserted_any = false;
     for batch in batches {
         let mut batch_inserted = false;
         for message in batch.messages {
-            let (next, inserted) =
-                append_one(store, prepared, client, cancellation, checkpoint, message).await?;
-            checkpoint = next;
+            let inserted =
+                append_one(store, prepared, client, cancellation, history, message).await?;
             inserted_any |= inserted;
             batch_inserted |= inserted;
         }
@@ -37,7 +37,7 @@ pub(super) async fn append_batches(
             CommandResult::Duplicate
         });
     }
-    Ok((checkpoint, inserted_any))
+    Ok(inserted_any)
 }
 
 pub(super) fn drain_accepted(client: &mut RunPort) -> Result<Vec<MessageBatch>, RunOutcome> {
@@ -62,38 +62,32 @@ async fn append_one(
     prepared: &PreparedRun,
     client: &mut RunPort,
     cancellation: &CancellationToken,
-    checkpoint: CheckpointId,
+    history: &mut RunHistory,
     message: CanonicalMessage,
-) -> Result<(CheckpointId, bool), RunOutcome> {
+) -> Result<bool, RunOutcome> {
     let event_id = message.runtime_event_id.clone().ok_or_else(|| {
         RunOutcome::Failed(RunFailure::Protocol(
             "runtime message has no event identity".into(),
         ))
     })?;
-    let (checkpoint, inserted) = store
-        .append_message_once(
-            &prepared.conversation_id,
-            &prepared.run_id,
-            checkpoint,
-            &message,
-        )
+    let inserted = history
+        .append_once(store, &prepared.conversation_id, &prepared.run_id, &message)
         .await
         .map_err(|error| RunOutcome::Failed(error.into()))?;
     if !inserted {
-        return Ok((checkpoint, false));
+        return Ok(false);
     }
     let (barrier, ready) = CommitBarrier::before_continue();
     emit(
         client,
-        RunEvent::MessagesCommitted(MessagesCommitted {
-            checkpoint_id: checkpoint,
-            tool_round_version: 0,
-            cause: CommitCause::RuntimeEvent { event_id },
+        RunEvent::MessagesCommitted(history.committed(
+            CommitCause::RuntimeEvent { event_id },
             barrier,
-        }),
+            0,
+        )),
     )
     .await
     .map_err(|_| client_failure())?;
     wait_for_state_ready(ready, cancellation).await?;
-    Ok((checkpoint, true))
+    Ok(true)
 }

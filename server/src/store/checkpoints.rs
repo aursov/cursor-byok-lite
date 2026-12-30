@@ -87,9 +87,6 @@ impl Store {
             let Some(child) = child else {
                 return Ok((checkpoint, index));
             };
-            if self.load_checkpoint_messages(child).await? != messages {
-                return Ok((checkpoint, index));
-            }
             checkpoint = child;
         }
         Ok((checkpoint, additions.len()))
@@ -141,12 +138,14 @@ impl Store {
         conversation_id: &ConversationId,
         run_id: &RunId,
         expected: CheckpointId,
+        current: &[CanonicalMessage],
         additions: &[CanonicalMessage],
     ) -> Result<CheckpointId> {
         if additions.is_empty() {
             return Ok(expected);
         }
-        let mut full = self.load_checkpoint_messages(expected).await?;
+        let current = self.resolve_checkpoint_messages(expected, current).await?;
+        let mut full = current;
         full.extend_from_slice(additions);
         let digest = message_digest(&full)?;
         let _write = self.writes.lock().await;
@@ -222,10 +221,11 @@ impl Store {
         conversation_id: &ConversationId,
         run_id: &RunId,
         expected: CheckpointId,
+        current: &[CanonicalMessage],
         message: &CanonicalMessage,
     ) -> Result<(CheckpointId, bool)> {
-        let existing = self.load_checkpoint_messages(expected).await?;
-        if let Some(existing) = existing.iter().find(|existing| {
+        let current = self.resolve_checkpoint_messages(expected, current).await?;
+        if let Some(existing) = current.iter().find(|existing| {
             existing.message_id == message.message_id
                 || message.runtime_event_id.is_some()
                     && existing.runtime_event_id == message.runtime_event_id
@@ -244,6 +244,7 @@ impl Store {
                 conversation_id,
                 run_id,
                 expected,
+                &current,
                 std::slice::from_ref(message),
             )
             .await?,
@@ -251,14 +252,33 @@ impl Store {
         ))
     }
 
+    pub(crate) async fn resolve_checkpoint_messages(
+        &self,
+        checkpoint_id: CheckpointId,
+        cached: &[CanonicalMessage],
+    ) -> Result<Vec<CanonicalMessage>> {
+        let digest = message_digest(cached)?;
+        let stored: Option<Vec<u8>> = sqlx::query_scalar(
+            "SELECT state_digest FROM conversation_checkpoints WHERE checkpoint_id = ?",
+        )
+        .bind(checkpoint_id.0)
+        .fetch_optional(&self.pool)
+        .await?;
+        if stored.as_deref() == Some(digest.as_slice()) {
+            return Ok(cached.to_vec());
+        }
+        self.load_checkpoint_messages(checkpoint_id).await
+    }
+
     pub(crate) async fn append_checkpoint_tx(
         tx: &mut Transaction<'_, Sqlite>,
         conversation_id: &ConversationId,
         run_id: &RunId,
         expected: CheckpointId,
+        current: &[CanonicalMessage],
         additions: &[CanonicalMessage],
     ) -> Result<CheckpointId> {
-        let mut full = Self::load_checkpoint_messages_tx(tx, expected.0).await?;
+        let mut full = current.to_vec();
         full.extend_from_slice(additions);
         let digest = message_digest(&full)?;
         Self::append_checkpoint_with_digest_tx(
@@ -370,4 +390,256 @@ pub(crate) fn message_digest(messages: &[CanonicalMessage]) -> Result<[u8; 32]> 
         hasher.update(bytes);
     }
     Ok(hasher.finalize().into())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::model::{
+        CanonicalMessage, ConversationId, MessageContent, ModelSpec, Origin, PreparedRun,
+        PromptSpec, Role, RunAction, RunId, RunKind, ToolCall, ToolResult, ToolRoundAssistant,
+        ToolRoundId,
+    };
+
+    use super::*;
+
+    async fn claimed() -> (
+        tempfile::TempDir,
+        Store,
+        ConversationId,
+        RunId,
+        CheckpointId,
+    ) {
+        let directory = tempfile::tempdir().unwrap();
+        let store = Store::connect(&format!(
+            "sqlite://{}",
+            directory.path().join("test.db").display()
+        ))
+        .await
+        .unwrap();
+        let conversation_id = ConversationId::new("conversation");
+        let base = store.ensure_conversation(&conversation_id).await.unwrap();
+        let run_id = RunId::new("run");
+        store
+            .claim_run(&PreparedRun {
+                run_id: run_id.clone(),
+                cursor_request_id: None,
+                conversation_id: conversation_id.clone(),
+                kind: RunKind::Root,
+                model: ModelSpec::new("model"),
+                prompt: PromptSpec {
+                    instructions: String::new(),
+                    tools: Vec::new(),
+                },
+                initial_messages: Vec::new(),
+                action: RunAction::Resume {
+                    pending_tool_round: None,
+                },
+                base_checkpoint_id: base,
+            })
+            .await
+            .unwrap();
+        (directory, store, conversation_id, run_id, base)
+    }
+
+    fn user(id: &str, text: &str) -> CanonicalMessage {
+        let mut message = CanonicalMessage::text(id, Role::User, Origin::User, text);
+        message.runtime_event_id = Some(format!("event:{id}"));
+        message
+    }
+
+    fn assistant(id: &str, text: &str) -> CanonicalMessage {
+        CanonicalMessage {
+            message_id: id.into(),
+            role: Role::Assistant,
+            origin: Origin::Assistant,
+            content: MessageContent::Assistant {
+                text: text.into(),
+                thinking: String::new(),
+                tool_round_id: None,
+                replay_state: None,
+                tool_calls: Vec::new(),
+            },
+            runtime_event_id: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn duplicate_runtime_event_in_the_current_branch_is_idempotent() {
+        let (_directory, store, conversation_id, run_id, mut checkpoint) = claimed().await;
+        let message = user("user-1", "hello");
+        let (next, inserted) = store
+            .append_message_once(&conversation_id, &run_id, checkpoint, &[], &message)
+            .await
+            .unwrap();
+        assert!(inserted);
+        checkpoint = next;
+        let current = store.load_checkpoint_messages(checkpoint).await.unwrap();
+        let (same, inserted) = store
+            .append_message_once(&conversation_id, &run_id, checkpoint, &current, &message)
+            .await
+            .unwrap();
+        assert!(!inserted);
+        assert_eq!(same, checkpoint);
+        assert_eq!(
+            store.load_checkpoint_messages(checkpoint).await.unwrap(),
+            current
+        );
+    }
+
+    #[tokio::test]
+    async fn compaction_does_not_treat_pre_compaction_ids_as_duplicates() {
+        let (_directory, store, conversation_id, run_id, checkpoint) = claimed().await;
+        let old_user = user("user-old", "first");
+        let checkpoint = store
+            .append_checkpoint(
+                &conversation_id,
+                &run_id,
+                checkpoint,
+                &[],
+                &[old_user.clone(), assistant("assistant-old", "ok")],
+            )
+            .await
+            .unwrap();
+        let summary = user("summary", "compacted");
+        let checkpoint = store
+            .replace_checkpoint(&conversation_id, &run_id, checkpoint, &[summary.clone()])
+            .await
+            .unwrap();
+        let compacted = store.load_checkpoint_messages(checkpoint).await.unwrap();
+        assert_eq!(compacted, vec![summary.clone()]);
+        let (next, inserted) = store
+            .append_message_once(&conversation_id, &run_id, checkpoint, &compacted, &old_user)
+            .await
+            .unwrap();
+        assert!(inserted);
+        assert_eq!(
+            store.load_checkpoint_messages(next).await.unwrap(),
+            vec![summary, old_user]
+        );
+    }
+
+    #[tokio::test]
+    async fn stale_cached_history_is_reloaded_from_sql_before_append() {
+        let (_directory, store, conversation_id, run_id, checkpoint) = claimed().await;
+        let first = user("user-1", "hello");
+        let checkpoint = store
+            .append_checkpoint(&conversation_id, &run_id, checkpoint, &[], &[first.clone()])
+            .await
+            .unwrap();
+        let second = user("user-2", "again");
+        let next = store
+            .append_checkpoint(
+                &conversation_id,
+                &run_id,
+                checkpoint,
+                &[],
+                &[second.clone()],
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            store.load_checkpoint_messages(next).await.unwrap(),
+            vec![first, second]
+        );
+    }
+
+    #[tokio::test]
+    async fn append_and_tool_result_keep_run_history_equal_to_sql() {
+        let (_directory, store, conversation_id, run_id, checkpoint) = claimed().await;
+        let first = user("user-1", "hello");
+        let mut current = Vec::new();
+        let checkpoint = store
+            .append_checkpoint(
+                &conversation_id,
+                &run_id,
+                checkpoint,
+                &current,
+                &[first.clone()],
+            )
+            .await
+            .unwrap();
+        current.push(first);
+        assert_eq!(
+            store.load_checkpoint_messages(checkpoint).await.unwrap(),
+            current
+        );
+
+        let round_id = ToolRoundId::new("round");
+        store
+            .create_tool_round(
+                &round_id,
+                &run_id,
+                checkpoint,
+                &ToolRoundAssistant {
+                    text: "call".into(),
+                    thinking: String::new(),
+                    model_call_id: "model:0".into(),
+                    replay_state: None,
+                },
+                &[ToolCall {
+                    index: 0,
+                    call_id: "call-1".into(),
+                    model_call_id: "model:0".into(),
+                    name: "read".into(),
+                    arguments_text: "{}".into(),
+                    arguments: serde_json::json!({}),
+                    argument_error: None,
+                }],
+                None,
+            )
+            .await
+            .unwrap();
+        let committed = store
+            .commit_tool_result(
+                &conversation_id,
+                &run_id,
+                &round_id,
+                &ToolResult {
+                    call_id: "call-1".into(),
+                    content: "ok".into(),
+                    is_error: false,
+                    image: None,
+                },
+                checkpoint,
+                &current,
+            )
+            .await
+            .unwrap();
+        current.extend(committed.added.iter().cloned());
+        assert_eq!(
+            store
+                .load_checkpoint_messages(committed.checkpoint_id)
+                .await
+                .unwrap(),
+            current
+        );
+    }
+
+    #[tokio::test]
+    async fn match_checkpoint_prefix_reuses_digest_matched_children() {
+        let (_directory, store, conversation_id, run_id, base) = claimed().await;
+        let first = user("user-1", "hello");
+        let second = assistant("assistant-1", "ok");
+        let after_user = store
+            .append_checkpoint(&conversation_id, &run_id, base, &[], &[first.clone()])
+            .await
+            .unwrap();
+        let current = store.load_checkpoint_messages(after_user).await.unwrap();
+        let after_assistant = store
+            .append_checkpoint(
+                &conversation_id,
+                &run_id,
+                after_user,
+                &current,
+                &[second.clone()],
+            )
+            .await
+            .unwrap();
+        let (matched, reused) = store
+            .match_checkpoint_prefix(&conversation_id, base, &[first, second])
+            .await
+            .unwrap();
+        assert_eq!(matched, after_assistant);
+        assert_eq!(reused, 2);
+    }
 }

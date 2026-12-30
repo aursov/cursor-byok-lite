@@ -1,11 +1,13 @@
 //! Serializes checkpoint jobs and completes commit barriers.
+use std::sync::Arc;
+
 use tokio::sync::{mpsc, oneshot};
 
 use crate::{
     cursor::{
         checkpoint::PendingSteps, protocol::proto::agent::v1 as pb, transport::TransportHandle,
     },
-    model::{CheckpointId, ToolRoundId},
+    model::{CanonicalMessage, ToolRoundId},
     store::Store,
     Error, Result,
 };
@@ -14,24 +16,22 @@ use super::CheckpointBuilder;
 
 pub(crate) struct CheckpointJob {
     pub kind: CheckpointKind,
+    pub messages: Arc<[CanonicalMessage]>,
     pub presentation: PendingSteps,
     pub context_tokens: Option<u64>,
     pub ready: Option<oneshot::Sender<std::result::Result<(), String>>>,
 }
 
 pub(crate) enum CheckpointKind {
-    Settled(CheckpointId),
+    Settled,
     ToolStarted {
         round_id: ToolRoundId,
-        stable_checkpoint_id: CheckpointId,
     },
-    ToolSettled(CheckpointId),
+    ToolSettled,
     Final {
-        checkpoint_id: CheckpointId,
         result: oneshot::Sender<Result<FinalCheckpoints>>,
     },
     Compaction {
-        checkpoint_id: CheckpointId,
         summary: String,
         result: oneshot::Sender<Result<pb::ConversationStateStructure>>,
     },
@@ -63,57 +63,32 @@ impl CheckpointWorker {
                 let presentation = job.presentation;
                 let ready = job.ready;
                 let result = match job.kind {
-                    CheckpointKind::Settled(checkpoint_id)
-                    | CheckpointKind::ToolSettled(checkpoint_id) => {
-                        publish_settled(
-                            &store,
-                            &mut builder,
-                            &handle,
-                            mode,
-                            checkpoint_id,
-                            &presentation,
-                        )
-                        .await
+                    CheckpointKind::Settled | CheckpointKind::ToolSettled => {
+                        publish_settled(&mut builder, &handle, mode, &job.messages, &presentation)
+                            .await
                     }
-                    CheckpointKind::ToolStarted {
-                        round_id,
-                        stable_checkpoint_id,
-                    } => {
+                    CheckpointKind::ToolStarted { round_id } => {
                         publish_started(
                             &store,
                             &mut builder,
                             &handle,
                             mode,
                             round_id,
-                            stable_checkpoint_id,
+                            &job.messages,
                             &presentation,
                         )
                         .await
                     }
-                    CheckpointKind::Final {
-                        checkpoint_id,
-                        result,
-                    } => {
+                    CheckpointKind::Final { result } => {
                         let checkpoints =
-                            build_final(&store, &mut builder, mode, checkpoint_id, &presentation)
-                                .await;
+                            build_final(&mut builder, mode, &job.messages, &presentation).await;
                         let _ = result.send(checkpoints);
                         Ok(())
                     }
-                    CheckpointKind::Compaction {
-                        checkpoint_id,
-                        summary,
-                        result,
-                    } => {
-                        let messages = store.load_checkpoint_messages(checkpoint_id).await;
-                        let checkpoint = match messages {
-                            Ok(messages) => {
-                                builder
-                                    .compacted(&messages, mode, &summary, &presentation)
-                                    .await
-                            }
-                            Err(error) => Err(error),
-                        };
+                    CheckpointKind::Compaction { summary, result } => {
+                        let checkpoint = builder
+                            .compacted(&job.messages, mode, &summary, &presentation)
+                            .await;
                         let _ = result.send(checkpoint);
                         Ok(())
                     }
@@ -145,15 +120,13 @@ impl CheckpointWorker {
 }
 
 async fn publish_settled(
-    store: &Store,
     builder: &mut CheckpointBuilder,
     handle: &TransportHandle,
     mode: i32,
-    checkpoint_id: CheckpointId,
+    messages: &[CanonicalMessage],
     presentation: &PendingSteps,
 ) -> Result<()> {
-    let messages = store.load_checkpoint_messages(checkpoint_id).await?;
-    let checkpoint = builder.settled(&messages, mode, presentation).await?;
+    let checkpoint = builder.settled(messages, mode, presentation).await?;
     builder.publish(handle, &checkpoint).await
 }
 
@@ -163,17 +136,16 @@ async fn publish_started(
     handle: &TransportHandle,
     mode: i32,
     round_id: ToolRoundId,
-    stable_checkpoint_id: CheckpointId,
+    messages: &[CanonicalMessage],
     presentation: &PendingSteps,
 ) -> Result<()> {
     let round = store
         .tool_round(&round_id)
         .await?
         .ok_or_else(|| Error::Store(format!("checkpoint tool round not found: {round_id}")))?;
-    let messages = store.load_checkpoint_messages(stable_checkpoint_id).await?;
     let checkpoint = builder
         .staged_tool_round(
-            &messages,
+            messages,
             mode,
             &round.assistant,
             &round.calls,
@@ -185,13 +157,11 @@ async fn publish_started(
 }
 
 async fn build_final(
-    store: &Store,
     builder: &mut CheckpointBuilder,
     mode: i32,
-    checkpoint_id: CheckpointId,
+    messages: &[CanonicalMessage],
     presentation: &PendingSteps,
 ) -> Result<FinalCheckpoints> {
-    let messages = store.load_checkpoint_messages(checkpoint_id).await?;
     let (assistant, stable) = messages
         .split_last()
         .ok_or_else(|| Error::Store("final checkpoint contains no assistant".into()))?;
@@ -200,7 +170,7 @@ async fn build_final(
         .staged_final(stable, mode, assistant, started_at_ms, presentation)
         .await?;
     let settled = builder
-        .settled(&messages, mode, &PendingSteps::default())
+        .settled(messages, mode, &PendingSteps::default())
         .await?;
     Ok(FinalCheckpoints { staged, settled })
 }
