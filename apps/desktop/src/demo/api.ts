@@ -1,5 +1,7 @@
 import type {
   CallDetail,
+  CommitSettings,
+  CommitSettingsView,
   CursorHarnessStatus,
   ExternalApiSettings,
   ExternalApiSettingsInput,
@@ -7,30 +9,26 @@ import type {
   Model,
   Overview,
   OverviewTokenUsageBucket,
+  PluginRuntimeStatus,
   ProxySettings,
   StatisticsStorage,
+  TokenPricingSettings,
 } from "../shared/api";
 
 const API_ROOT = "/__byok-api__/api";
-const FIXED_NOW = Date.UTC(2026, 7, 27, 8, 0, 0);
+const NOW = Date.now();
+const DEFAULT_COMMIT_PROMPT = "Write a concise Git commit message for the provided diff.";
 
 const models: Model[] = [
-  createModel({ hash: "mock-claude-sonnet", order: 1, name: "Claude Sonnet 4", type: "anthropic", url: "https://api.anthropic.com", modelId: "claude-sonnet-4-20250514" }),
-  createModel({ hash: "mock-claude-opus", order: 2, name: "Claude Opus 4", type: "anthropic", url: "https://api.anthropic.com", modelId: "claude-opus-4-20250514" }),
+  createModel({ hash: "mock-claude-sonnet", order: 1, name: "Claude Sonnet 5.6", type: "anthropic", url: "https://api.anthropic.com", modelId: "claude-sonnet-5-6" }),
+  createModel({ hash: "mock-claude-opus", order: 2, name: "Claude Opus 5.6", type: "anthropic", url: "https://api.anthropic.com", modelId: "claude-opus-5-6" }),
   createModel({ hash: "mock-gpt", order: 3, name: "GPT-5.2", type: "openai", url: "https://api.openai.com", modelId: "gpt-5.2" }),
-  createModel({ hash: "mock-o3", order: 4, name: "o3", type: "openai", url: "https://api.openai.com", modelId: "o3" }),
-  createModel({ hash: "mock-deepseek-v3", order: 5, name: "DeepSeek V3.2", type: "openai", url: "https://api.deepseek.com", modelId: "deepseek-chat", endpoint: "/v1/chat/completions" }),
-  createModel({ hash: "mock-deepseek-r1", order: 6, name: "DeepSeek R1", type: "openai", url: "https://api.deepseek.com", modelId: "deepseek-reasoner", endpoint: "/v1/chat/completions" }),
-  createModel({ hash: "mock-gemini-pro", order: 7, name: "Gemini 2.5 Pro", type: "openai", url: "https://generativelanguage.googleapis.com", modelId: "gemini-2.5-pro", endpoint: "/v1beta/openai/chat/completions" }),
-  createModel({ hash: "mock-gemini-flash", order: 8, name: "Gemini 2.5 Flash", type: "openai", url: "https://generativelanguage.googleapis.com", modelId: "gemini-2.5-flash", endpoint: "/v1beta/openai/chat/completions" }),
-  createModel({ hash: "mock-qwen-max", order: 9, name: "Qwen3 Max", type: "openai", url: "https://dashscope.aliyuncs.com/compatible-mode", modelId: "qwen3-max", endpoint: "/v1/chat/completions" }),
-  createModel({ hash: "mock-qwen-plus", order: 10, name: "Qwen Plus", type: "openai", url: "https://dashscope.aliyuncs.com/compatible-mode", modelId: "qwen-plus", endpoint: "/v1/chat/completions" }),
-  createModel({ hash: "mock-kimi-k2", order: 11, name: "Kimi K2", type: "openai", url: "https://api.moonshot.cn", modelId: "kimi-k2-0711-preview", endpoint: "/v1/chat/completions" }),
-  createModel({ hash: "mock-kimi-128k", order: 12, name: "Moonshot V1 128K", type: "openai", url: "https://api.moonshot.cn", modelId: "moonshot-v1-128k", endpoint: "/v1/chat/completions" }),
-  createModel({ hash: "mock-glm-45", order: 13, name: "GLM-4.5", type: "openai", url: "https://open.bigmodel.cn", modelId: "glm-4.5", endpoint: "/api/paas/v4/chat/completions" }),
-  createModel({ hash: "mock-glm-air", order: 14, name: "GLM-4.5-Air", type: "openai", url: "https://open.bigmodel.cn", modelId: "glm-4.5-air", endpoint: "/api/paas/v4/chat/completions" }),
-  createModel({ hash: "mock-mistral-large", order: 15, name: "Mistral Large", type: "openai", url: "https://api.mistral.ai", modelId: "mistral-large-latest", endpoint: "/v1/chat/completions" }),
-  createModel({ hash: "mock-mistral-small", order: 16, name: "Mistral Small", type: "openai", url: "https://api.mistral.ai", modelId: "mistral-small-latest", endpoint: "/v1/chat/completions" }),
+  createModel({ hash: "mock-grok", order: 4, name: "Grok 4.7", type: "openai", url: "https://api.x.ai", modelId: "grok-4.7", endpoint: "/v1/chat/completions" }),
+  createModel({ hash: "mock-deepseek-pro", order: 5, name: "DeepSeek V4 Pro", type: "openai", url: "https://api.deepseek.com", modelId: "deepseek-v4-pro", endpoint: "/v1/chat/completions" }),
+  createModel({ hash: "mock-deepseek-flash", order: 6, name: "DeepSeek V4 Flash", type: "openai", url: "https://api.deepseek.com", modelId: "deepseek-v4-flash", endpoint: "/v1/chat/completions" }),
+  createModel({ hash: "mock-qwen-max", order: 7, name: "Qwen3 Max", type: "openai", url: "https://dashscope.aliyuncs.com/compatible-mode", modelId: "qwen3-max", endpoint: "/v1/chat/completions" }),
+  createModel({ hash: "mock-kimi-k3", order: 8, name: "Kimi K3", type: "openai", url: "https://api.moonshot.cn", modelId: "k3", endpoint: "/v1/chat/completions" }),
+  createModel({ hash: "mock-glm-53", order: 9, name: "GLM 5.3", type: "openai", url: "https://open.bigmodel.cn", modelId: "glm-5.3", endpoint: "/api/paas/v4/chat/completions" }),
 ];
 
 const calls: LlmCall[] = Array.from({ length: 24 }, (_, index) => {
@@ -54,7 +52,7 @@ const calls: LlmCall[] = Array.from({ length: 24 }, (_, index) => {
     fast: index % 3 === 0,
     status: failed ? "failed" : "completed",
     finish_reason: failed ? null : "stop",
-    created_at_ms: FIXED_NOW - index * 3 * 60_000,
+    created_at_ms: NOW - index * 3 * 60_000,
     ttfb_ms: 210 + index * 13,
     ttfr_ms: 290 + index * 15,
     ttft_ms: 370 + index * 17,
@@ -97,6 +95,26 @@ let proxySettings: ProxySettings = {
   has_password: false,
 };
 let storage: StatisticsStorage = { call_count: calls.length, trace_count: calls.length };
+let pricingSettings: TokenPricingSettings = {
+  input_per_million: 5.0,
+  output_per_million: 25.0,
+  cache_read_per_million: 0.5,
+  cache_write_per_million: 6.25,
+};
+let commitSettings: CommitSettings = {
+  model_id: "",
+  prompt: "",
+  prompt_locale: "en-US",
+};
+const pluginRuntime: PluginRuntimeStatus = {
+  state: "ready",
+  version: "2.9.6",
+  target: "aarch64-apple-darwin",
+  phase: null,
+  downloaded_bytes: 0,
+  total_bytes: null,
+  error: null,
+};
 
 export function installDemoApi() {
   const nativeFetch = window.fetch.bind(window);
@@ -119,6 +137,7 @@ export function installDemoApi() {
     }
     if (path === "/models/import-v0049") return json({ imported: 0, skipped: 0, total: 0 });
     if (/^\/models\/[^/]+\/test\/[^/]+$/.test(path) && method === "POST") {
+      await delay(2_400);
       return json({ duration_ms: 1_284, first_valid_response_ms: 418, output_tokens: 42, tokens_per_second: 38.6, tokens_estimated: false, output: "Mock connectivity test passed." });
     }
     if (/^\/models\/[^/]+\/test\/[^/]+$/.test(path) || /^\/models\/[^/]+$/.test(path)) {
@@ -171,6 +190,23 @@ export function installDemoApi() {
     }
     if (path === "/settings/desktop" && method === "GET") return json({ silent_start: false, show_dock_icon: true });
     if (path === "/settings/desktop") return json(body);
+    if (path === "/settings/pricing" && method === "GET") return json(pricingSettings);
+    if (path === "/settings/pricing") {
+      pricingSettings = body as TokenPricingSettings;
+      return json(pricingSettings);
+    }
+    if (path === "/settings/commit" && method === "GET") return json(commitSettingsView(requestHeader(input, init, "accept-language")));
+    if (path === "/settings/commit") {
+      const next = body as CommitSettings;
+      commitSettings = {
+        model_id: next.model_id ?? "",
+        prompt: next.prompt ?? "",
+        prompt_locale: next.prompt_locale === "zh-CN" ? "zh-CN" : "en-US",
+      };
+      return json(commitSettingsView(commitSettings.prompt_locale));
+    }
+    if (path === "/plugins/runtime") return json(pluginRuntime);
+    if (path === "/plugins" && method === "GET") return json([]);
     if (path === "/desktop/open-external-url") {
       const target = (body as { url?: string } | null)?.url;
       if (target) {
@@ -182,6 +218,15 @@ export function installDemoApi() {
     if (path.endsWith("/dismissals")) return empty();
 
     return json({ message: `Unhandled demo endpoint: ${method} ${path}` }, 404);
+  };
+}
+
+function commitSettingsView(localeHeader: string | null): CommitSettingsView {
+  const promptLocale = localeHeader?.toLowerCase().startsWith("zh") ? "zh-CN" : commitSettings.prompt_locale;
+  return {
+    ...commitSettings,
+    prompt_locale: commitSettings.prompt.trim() ? commitSettings.prompt_locale : promptLocale,
+    default_prompt: DEFAULT_COMMIT_PROMPT,
   };
 }
 
@@ -218,8 +263,8 @@ function createModel({ hash, order, name, type, url, modelId, endpoint = "/v1/re
     anthropic_max_tokens: type === "anthropic" ? 32_000 : null,
     anthropic_thinking_effort: type === "anthropic" ? "high" : null,
     thinking_budget_tokens: null,
-    created_at_ms: FIXED_NOW - order * 86_400_000,
-    updated_at_ms: FIXED_NOW,
+    created_at_ms: NOW - order * 86_400_000,
+    updated_at_ms: NOW,
   };
 }
 
@@ -230,7 +275,7 @@ function createOverview(params: URLSearchParams): Overview {
   const granularity = duration <= 2 * 60 * 60_000 ? "minute" : duration <= 2 * 86_400_000 ? "hour" : "day";
   const step = granularity === "minute" ? 60_000 : granularity === "hour" ? 3_600_000 : 86_400_000;
   const count = granularity === "minute" ? Math.min(60, Math.max(10, Math.ceil(duration / step))) : granularity === "hour" ? Math.min(24, Math.max(8, Math.ceil(duration / step))) : Math.min(365, Math.max(7, Math.ceil(duration / step)));
-  const series = createSeries(count, step, Number.isFinite(end) && end > 0 ? end : FIXED_NOW);
+  const series = createSeries(count, step, Number.isFinite(end) && end > 0 ? end : NOW);
   const totals = series.reduce((sum, bucket) => ({
     input: sum.input + bucket.input_tokens,
     cacheRead: sum.cacheRead + bucket.cache_read_tokens,
@@ -261,8 +306,8 @@ function createSeries(count: number, step: number, end: number): OverviewTokenUs
     const wave = 0.72 + ((index * 17) % 31) / 50;
     return {
       bucket_start_ms: end - (count - index) * step,
-      // input : cache_read = 1 : 99 so the default cache-hit rate is exactly 99%
-      input_tokens: Math.round(800 * wave),
+      // input : cache_read = 7200 : 79200 so the default cache-hit rate is 91.67%
+      input_tokens: Math.round(7_200 * wave),
       cache_read_tokens: Math.round(79_200 * wave),
       cache_write_tokens: Math.round(7_500 * wave),
       output_tokens: Math.round(12_500 * wave),
@@ -287,6 +332,15 @@ function createCallDetail(id: string): CallDetail {
   };
 }
 
+function requestHeader(input: RequestInfo | URL, init: RequestInit | undefined, name: string) {
+  if (init?.headers) {
+    const value = new Headers(init.headers).get(name);
+    if (value) return value;
+  }
+  if (input instanceof Request) return input.headers.get(name);
+  return null;
+}
+
 async function readBody(input: RequestInfo | URL, init?: RequestInit): Promise<unknown> {
   const raw = init?.body ?? (input instanceof Request ? await input.clone().text() : null);
   if (typeof raw !== "string" || raw.length === 0) return null;
@@ -303,4 +357,10 @@ function json(value: unknown, status = 200) {
 
 function empty() {
   return new Response(null, { status: 204 });
+}
+
+function delay(ms: number) {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
 }

@@ -4,8 +4,10 @@ import Sortable from "sortablejs";
 import type { Model, PluginModelDescriptor } from "../../shared/api";
 import { Card } from "../../shared/ui/Card";
 import { Icon } from "../../shared/ui/Icon";
-import { chevronDownIcon, chevronRightIcon, claudeIcon, dragIcon, editIcon, flatColorOrganizationIcon, openAiIcon } from "../../shared/ui/icons";
+import { chevronDownIcon, chevronRightIcon, claudeIcon, copyIcon, dragIcon, editIcon, flatColorOrganizationIcon, openAiIcon, trashIcon } from "../../shared/ui/icons";
+import { TooltipTrigger } from "../../shared/ui/TooltipTrigger";
 import { TruncatedButton } from "../../shared/ui/TruncatedButton";
+import controls from "../../shared/ui/Controls.module.scss";
 import { CursorModelTestResult, type CursorModelTestState } from "./CursorModelTestResult";
 import styles from "./CursorSettings.module.scss";
 
@@ -167,12 +169,44 @@ function ModelListRow({ model, disabled, testing, result, onTest, onEdit, onDupl
     </div>
     <CursorModelTestResult compact state={result} testing={testing} />
     <div className={styles.modelCardActions}>
-      <TruncatedButton size="small" disabled={disabled && !testing} label={testing ? t("Cancel test") : t("Test")} onClick={onTest} />
-      <TruncatedButton size="small" disabled={disabled} label={t("Edit")} onClick={onEdit} />
-      <TruncatedButton size="small" disabled={disabled} label={t("Duplicate")} onClick={onDuplicate} />
-      <TruncatedButton size="small" className={styles.deleteButton} disabled={disabled} label={t("Delete")} onClick={onDelete} />
+      <ModelActions
+        disabled={disabled}
+        testing={testing}
+        onTest={onTest}
+        onEdit={onEdit}
+        onDuplicate={onDuplicate}
+        onDelete={onDelete}
+      />
     </div>
   </div>;
+}
+
+function ModelActions({ disabled, testing, onTest, onEdit, onDuplicate, onDelete }: {
+  disabled: boolean;
+  testing: boolean;
+  onTest: () => void;
+  onEdit: () => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+}) {
+  return <>
+    <TruncatedButton size="small" disabled={disabled && !testing} label={testing ? t("Cancel test") : t("Test")} onClick={onTest} />
+    <TooltipTrigger label={t("Edit")}>
+      <button type="button" className={`${controls.iconButton} ${styles.modelCardIcon}`} aria-label={t("Edit")} disabled={disabled} onClick={onEdit}>
+        <Icon icon={editIcon} size="1.1em" />
+      </button>
+    </TooltipTrigger>
+    <TooltipTrigger label={t("Duplicate")}>
+      <button type="button" className={`${controls.iconButton} ${styles.modelCardIcon}`} aria-label={t("Duplicate")} disabled={disabled} onClick={onDuplicate}>
+        <Icon icon={copyIcon} size="1.1em" />
+      </button>
+    </TooltipTrigger>
+    <TooltipTrigger label={t("Delete")}>
+      <button type="button" className={`${controls.iconButton} ${styles.modelCardIcon} ${styles.deleteButton}`} aria-label={t("Delete")} disabled={disabled} onClick={onDelete}>
+        <Icon icon={trashIcon} size="1.1em" />
+      </button>
+    </TooltipTrigger>
+  </>;
 }
 
 function PluginModelRow({ model, disabled, testing, result, onTest, onSettings }: {
@@ -281,10 +315,14 @@ function ModelGrid({
             <CursorModelTestResult state={result} testing={testing} />
           </div>
           <div className={styles.modelCardActions}>
-            <TruncatedButton size="small" disabled={disabled && !testing} label={testing ? t("Cancel test") : t("Test")} onClick={() => onTest(model)} />
-            <TruncatedButton size="small" disabled={disabled} label={t("Edit")} onClick={() => onEdit(model)} />
-            <TruncatedButton size="small" disabled={disabled} label={t("Duplicate")} onClick={() => onDuplicate(model)} />
-            <TruncatedButton size="small" className={styles.deleteButton} disabled={disabled} label={t("Delete")} onClick={() => onDelete(model)} />
+            <ModelActions
+              disabled={disabled}
+              testing={testing}
+              onTest={() => onTest(model)}
+              onEdit={() => onEdit(model)}
+              onDuplicate={() => onDuplicate(model)}
+              onDelete={() => onDelete(model)}
+            />
           </div>
         </div>
       </Card>;

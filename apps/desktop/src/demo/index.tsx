@@ -3,7 +3,10 @@ import { installDemoApi } from "./api";
 installDemoApi();
 
 const params = new URLSearchParams(window.location.search);
-const locale = params.get("locale") === "en-US" ? "en-US" : "zh-CN";
+const requestedLocale = params.get("locale");
+const locale = requestedLocale === "zh-CN" || requestedLocale === "pt-BR" || requestedLocale === "ru-RU" || requestedLocale === "en-US"
+  ? requestedLocale
+  : "en-US";
 const theme = params.get("theme") === "default-light" ? "default-light" : "default-dark";
 
 document.documentElement.dataset.platform = "macos";

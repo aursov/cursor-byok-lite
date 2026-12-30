@@ -227,13 +227,19 @@
 .modelCardActions {
   display: flex;
   flex-wrap: nowrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 8px;
 
-  // Shrink the button with ellipsis when space is tight instead of wrapping.
+  // Shrink the text button with ellipsis when space is tight instead of wrapping.
   > button {
     min-width: 0;
     flex: 0 1 auto;
+  }
+
+  > .modelCardIcon {
+    flex: 0 0 auto;
+    min-width: 25px;
   }
 }
 .deleteButton:hover {
