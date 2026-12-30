@@ -18,7 +18,8 @@ function errorText(cause: unknown) {
 }
 
 export function CommitSettingsCard() {
-  const { models, plugins } = useAppStore();
+  const models = useAppStore("models");
+  const plugins = useAppStore("plugins");
   const { locale } = useI18n();
   const message = useMessage();
   const [view, setView] = useState<CommitSettingsView | null>(null);

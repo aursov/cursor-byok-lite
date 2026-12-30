@@ -521,8 +521,12 @@ impl HostContext {
             .unwrap_or_default();
         let recorder = invocation.and_then(|state| state.claim_recorder());
         if let Some(recorder) = &recorder {
-            let (headers, body) = recorded_network_request(params)?;
-            recorder.request(headers, &body).await?;
+            let (headers, _) = recorded_network_request(params)?;
+            let body = params
+                .get("body")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("");
+            recorder.request(headers, body.as_bytes()).await?;
         }
         Ok((request, cancellation, recorder))
     }
@@ -862,8 +866,7 @@ mod tests {
         let (_directory, store, recorder) = recorder(false, "standard-plugin").await;
         let host = host_with_recorder(store.clone(), recorder.clone()).await;
         let params = network_params();
-        let (_, body) = recorded_network_request(&params).unwrap();
-        let request_bytes = serde_json::to_string(&body).unwrap().len() as i64;
+        let request_bytes = params["body"].as_str().unwrap().len() as i64;
         let response = b"data: [DONE]\n\n";
 
         let (_, _, observed) = host.request("invocation", &params).await.unwrap();

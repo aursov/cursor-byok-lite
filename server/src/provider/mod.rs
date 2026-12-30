@@ -135,6 +135,21 @@ fn apply_body_allowlist(
     Ok(())
 }
 
+fn encode_json_body(body: &serde_json::Value) -> Result<bytes::Bytes> {
+    Ok(bytes::Bytes::from(serde_json::to_vec(body)?))
+}
+
+fn json_body(
+    builder: reqwest::RequestBuilder,
+    custom_headers: reqwest::header::HeaderMap,
+    body: bytes::Bytes,
+) -> reqwest::RequestBuilder {
+    builder
+        .header(reqwest::header::CONTENT_TYPE, "application/json")
+        .headers(custom_headers)
+        .body(body)
+}
+
 fn apply_openai_prompt_cache_key(body: &mut serde_json::Value, model_id: &str) -> Result<()> {
     if !model_id.to_ascii_lowercase().contains("gpt") {
         return Ok(());

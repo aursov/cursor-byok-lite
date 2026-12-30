@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import type { IconifyIcon } from "@iconify/react/offline";
 import KeepAliveRouteOutlet from "keepalive-for-react-router";
 import { NavLink, useLocation } from "react-router-dom";
@@ -21,7 +21,8 @@ type MenuItem =
 const keptAlivePages = ["/", "/calls", "/settings", "/harness/cursor", "/plugins"];
 
 export function AppLayout() {
-  const { busy, cursorHarness } = useAppStore();
+  const busy = useAppStore("busy");
+  const cursorHarness = useAppStore("cursorHarness");
   const location = useLocation();
   const [leftActionTarget, setLeftActionTarget] = useState<HTMLDivElement | null>(null);
   const [rightActionTarget, setRightActionTarget] = useState<HTMLDivElement | null>(null);
@@ -75,14 +76,16 @@ export function AppLayout() {
         </Card>
       </div>
       <PageActionsTarget.Provider value={{ left: leftActionTarget, right: rightActionTarget }}>
-        <KeepAliveRouteOutlet
-          activeCacheKey={location.pathname}
-          include={keptAlivePages}
-          max={keptAlivePages.length}
-          enableActivity
-          containerClassName={styles.keepAliveContainer}
-          cacheNodeClassName={styles.keepAlivePage}
-        />
+        <Suspense fallback={null}>
+          <KeepAliveRouteOutlet
+            activeCacheKey={location.pathname}
+            include={keptAlivePages}
+            max={keptAlivePages.length}
+            enableActivity
+            containerClassName={styles.keepAliveContainer}
+            cacheNodeClassName={styles.keepAlivePage}
+          />
+        </Suspense>
       </PageActionsTarget.Provider>
     </main>
   </PageLayout>;

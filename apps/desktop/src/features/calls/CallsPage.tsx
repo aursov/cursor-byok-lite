@@ -7,7 +7,7 @@ import styles from "./CallsPage.module.scss";
 const CALL_REFRESH_INTERVAL_MS = 2_000;
 
 export function CallsPage() {
-  const { calls } = useAppStore();
+  const calls = useAppStore("calls");
 
   useEffect(() => {
     let disposed = false;

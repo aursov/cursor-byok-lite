@@ -22,7 +22,10 @@ import { PageActions } from "../../shell/PageActions";
 import { appStore, useAppStore } from "../../shared/store/appStore";
 
 export function CursorSettingsPage() {
-  const { models, cursorHarness, cursorBusy, plugins } = useAppStore();
+  const models = useAppStore("models");
+  const cursorHarness = useAppStore("cursorHarness");
+  const cursorBusy = useAppStore("cursorBusy");
+  const plugins = useAppStore("plugins");
   const navigate = useNavigate();
   const message = useMessage();
   const [draft, setDraft] = useState<CursorModelDraft | null>(null);

@@ -83,19 +83,23 @@ impl Provider for AnthropicProvider {
             }
             apply_model(&mut body, &request.model)?;
             merge_extra_params(&mut body, &request.model.extra_params)?;
+            let body_bytes = super::encode_json_body(&body)?;
             let request_headers = recorded_headers(
                 &config,
                 &[("content-type", "application/json"), ("anthropic-version", "2023-06-01")],
             );
             if let Some(recorder) = &recorder {
-                recorder.request(request_headers.clone(), &body).await?;
+                recorder.request(request_headers.clone(), &body_bytes).await?;
             }
             let attempt = send_once(
                 "Anthropic",
-                || client.post(&config.request_url)
-                    .header("x-api-key", &config.api_key).header("anthropic-version", "2023-06-01")
-                    .headers(config.custom_headers.clone())
-                    .json(&body),
+                || super::json_body(
+                    client.post(&config.request_url)
+                        .header("x-api-key", &config.api_key)
+                        .header("anthropic-version", "2023-06-01"),
+                    config.custom_headers.clone(),
+                    body_bytes.clone(),
+                ),
                 &cancellation,
                 recorder.as_ref(),
             ).await?;

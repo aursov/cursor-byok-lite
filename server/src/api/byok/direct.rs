@@ -129,6 +129,9 @@ impl NativeForwarder {
                 );
             }
         }
+        if !upstream_headers.contains_key(header::CONTENT_TYPE) {
+            upstream_headers.insert(header::CONTENT_TYPE, "application/json".parse().unwrap());
+        }
         let logged_headers = upstream_headers
             .iter()
             .filter(|(name, _)| !crate::model::is_sensitive_header(name.as_str()))
@@ -139,15 +142,16 @@ impl NativeForwarder {
                     .map(|value| (name.as_str().to_owned(), Value::String(value.to_owned())))
             })
             .collect::<serde_json::Map<_, _>>();
+        let body_bytes = Bytes::from(serde_json::to_vec(&body)?);
         let client = self.clients.provider_client(self.request_timeout).await?;
         let recorder = CallRecorder::start(self.store.clone(), new_call).await?;
         recorder
-            .request(Value::Object(logged_headers), &body)
+            .request(Value::Object(logged_headers), &body_bytes)
             .await?;
         let response = match client
             .post(&request_url)
             .headers(upstream_headers)
-            .json(&body)
+            .body(body_bytes)
             .send()
             .await
         {

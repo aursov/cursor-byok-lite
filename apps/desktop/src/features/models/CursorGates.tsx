@@ -7,13 +7,13 @@ const CaReady = createContext(false);
 const ModelsReady = createContext(false);
 
 export function CursorCaProvider({ children }: { children: ReactNode }) {
-  const { cursorHarness } = useAppStore();
+  const cursorHarness = useAppStore("cursorHarness");
   return <CaReady.Provider value={cursorHarness?.ca === "ready"}>{children}</CaReady.Provider>;
 }
 
 export function CursorCaGate({ busy, waitingForRefresh, onInitialize, onRefresh, children }: { busy: boolean; waitingForRefresh: boolean; onInitialize: () => void; onRefresh: () => void; children: ReactNode }) {
   const ready = useContext(CaReady);
-  const { cursorHarness } = useAppStore();
+  const cursorHarness = useAppStore("cursorHarness");
   if (ready) return children;
   const installedLocally = cursorHarness?.ca === "untrusted";
   return <div className={styles.gate}>
@@ -24,7 +24,8 @@ export function CursorCaGate({ busy, waitingForRefresh, onInitialize, onRefresh,
 }
 
 export function CursorModelProvider({ children }: { children: ReactNode }) {
-  const { models, plugins } = useAppStore();
+  const models = useAppStore("models");
+  const plugins = useAppStore("plugins");
   const hasConfiguredPlugin = plugins.some((plugin) => plugin.providers.some((provider) => provider.configured));
   return <ModelsReady.Provider value={models.length > 0 || hasConfiguredPlugin}>{children}</ModelsReady.Provider>;
 }

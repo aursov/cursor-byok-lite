@@ -108,6 +108,58 @@ async fn trace_producers_do_not_wait_for_sqlite_and_artifacts_stay_ordered() {
 }
 
 #[tokio::test]
+async fn finish_flushes_buffered_response_chunks_without_waiting_for_the_timer() {
+    let (_directory, store) = fixtures::temp_store().await;
+    store.set_detailed_logging(true).await.unwrap();
+    let traces = CursorTraceService::new(store.clone());
+    let recorder = traces.recorder("trace-finish-flush");
+    recorder.begin(Some("conversation-1"), "local_byok", Some("model-1"));
+
+    tokio::time::timeout(Duration::from_secs(2), async {
+        loop {
+            if store
+                .cursor_trace("trace-finish-flush")
+                .await
+                .unwrap()
+                .is_some()
+            {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+
+    recorder.response_started(200);
+    recorder.response_chunk("cursor_official", Bytes::from_static(b"tail-chunk"));
+    let started = Instant::now();
+    recorder.finish(None);
+
+    let artifacts = tokio::time::timeout(Duration::from_millis(40), async {
+        loop {
+            let artifacts = store
+                .cursor_trace_artifacts("trace-finish-flush")
+                .await
+                .unwrap();
+            if artifacts
+                .iter()
+                .any(|artifact| artifact.data == b"tail-chunk")
+            {
+                break artifacts;
+            }
+            tokio::time::sleep(Duration::from_millis(2)).await;
+        }
+    })
+    .await
+    .expect("Finish should persist buffered chunks without the 50ms flush timer");
+    assert!(started.elapsed() < Duration::from_millis(50));
+    assert!(artifacts
+        .iter()
+        .any(|artifact| artifact.data == b"tail-chunk"));
+}
+
+#[tokio::test]
 async fn events_for_disabled_detailed_logging_are_discarded_off_path() {
     let (_directory, store) = fixtures::temp_store().await;
     let traces = CursorTraceService::new(store.clone());

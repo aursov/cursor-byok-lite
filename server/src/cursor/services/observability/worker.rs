@@ -52,9 +52,15 @@ pub(super) async fn run(store: Store, mut receiver: mpsc::Receiver<TraceEvent>) 
                     flush_all(&store, &mut buffers).await;
                     return;
                 };
+                let had_chunks = !buffers.is_empty();
                 process(&store, &mut states, &mut buffers, &mut request_orders, event).await;
+                if !had_chunks && !buffers.is_empty() {
+                    interval.reset();
+                }
             }
-            _ = interval.tick() => flush_all(&store, &mut buffers).await,
+            _ = interval.tick(), if !buffers.is_empty() => {
+                flush_all(&store, &mut buffers).await;
+            }
         }
     }
 }

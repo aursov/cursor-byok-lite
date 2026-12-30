@@ -105,7 +105,7 @@ pub async fn forward(
     *response.status_mut() = status;
     *response.headers_mut() = response_headers;
 
-    tracing::info!(
+    tracing::debug!(
         method = %parts.method,
         path,
         %status,

@@ -13,7 +13,8 @@ import { PluginAddPanel, PluginSettingsPanel } from "./PluginResourcePanels";
 import styles from "./PluginManagementPage.module.scss";
 
 export function PluginManagementPage() {
-  const { pluginRuntime, plugins } = useAppStore();
+  const pluginRuntime = useAppStore("pluginRuntime");
+  const plugins = useAppStore("plugins");
   const [progressOpen, setProgressOpen] = useState(false);
   const [starting, setStarting] = useState(false);
   const [selected, setSelected] = useState<{ pluginId: string; mode: "add" | "settings" } | null>(null);
@@ -134,7 +135,7 @@ function PluginCard({ plugin, onOpen }: {
   onOpen: (pluginId: string, mode: "add" | "settings") => void;
 }) {
   const { locale } = useI18n();
-  const { ports } = useAppStore();
+  const ports = useAppStore("ports");
   const message = useMessage();
   const importInput = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);

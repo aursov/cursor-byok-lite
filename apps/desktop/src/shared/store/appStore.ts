@@ -283,6 +283,6 @@ export const appStore = {
   },
 };
 
-export function useAppStore() {
-  return useSyncExternalStore(appStore.subscribe, appStore.getSnapshot);
+export function useAppStore<K extends keyof AppSnapshot>(key: K): AppSnapshot[K] {
+  return useSyncExternalStore(appStore.subscribe, () => appStore.getSnapshot()[key]);
 }

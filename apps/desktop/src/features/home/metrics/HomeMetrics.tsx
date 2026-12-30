@@ -61,7 +61,7 @@ function InfoTooltip({ content }: { content: string }) {
 }
 
 export function HomeMetrics({ data, refreshVersion = 0, onEditPricing }: { data: HomeMetricsData; refreshVersion?: number; onEditPricing: () => void }) {
-  const { pricing } = useAppStore();
+  const pricing = useAppStore("pricing");
   const inputTokens = Math.max(0, data.promptTokens - data.cacheReadTokens - data.cacheWriteTokens);
   const outputTokens = Math.max(0, data.tokenUsage - data.promptTokens);
   const defaultCacheHitRate = calculateRate(data.cacheReadTokens, data.cacheReadTokens + inputTokens);

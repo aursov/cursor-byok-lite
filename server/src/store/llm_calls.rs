@@ -102,27 +102,28 @@ impl Store {
         &self,
         call_id: &str,
         headers: &serde_json::Value,
-        body: &serde_json::Value,
+        body: &[u8],
         detailed: bool,
     ) -> Result<()> {
-        let body_json = serde_json::to_string(body)?;
+        let request_bytes = body.len() as i64;
         let headers_json = detailed
             .then(|| serde_json::to_string(headers))
             .transpose()?;
+        let body_json = detailed.then(|| String::from_utf8_lossy(body).into_owned());
         let _write = self.writes.lock().await;
         let mut transaction = self.pool.begin_with("BEGIN IMMEDIATE").await?;
-        if detailed {
+        if let Some(body_json) = body_json.as_ref() {
             sqlx::query("INSERT INTO llm_call_requests(call_id, headers_json, body_json, byte_count) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM llm_calls WHERE call_id = ?)")
                 .bind(call_id)
                 .bind(headers_json)
-                .bind(&body_json)
-                .bind(body_json.len() as i64)
+                .bind(body_json)
+                .bind(request_bytes)
                 .bind(call_id)
                 .execute(&mut *transaction)
                 .await?;
         }
         sqlx::query("UPDATE llm_calls SET request_bytes = ? WHERE call_id = ?")
-            .bind(body_json.len() as i64)
+            .bind(request_bytes)
             .bind(call_id)
             .execute(&mut *transaction)
             .await?;
@@ -160,7 +161,8 @@ impl Store {
         } else {
             BufferedLlmChunk::metrics(seq, elapsed_ms, data.len())
         };
-        self.record_llm_chunks(call_id, &[chunk], detailed).await
+        self.record_llm_chunks(call_id, &[chunk], detailed, now_ms())
+            .await
     }
 
     pub(crate) async fn record_llm_chunks(
@@ -168,6 +170,7 @@ impl Store {
         call_id: &str,
         chunks: &[BufferedLlmChunk],
         detailed: bool,
+        first_event_at_ms: i64,
     ) -> Result<()> {
         if chunks.is_empty() {
             return Ok(());
@@ -196,7 +199,7 @@ impl Store {
             }
         }
         sqlx::query("UPDATE llm_calls SET first_event_at_ms = COALESCE(first_event_at_ms, ?), response_bytes = response_bytes + ?, stream_event_count = stream_event_count + ? WHERE call_id = ?")
-            .bind(now_ms())
+            .bind(first_event_at_ms)
             .bind(byte_count)
             .bind(event_count)
             .bind(call_id)

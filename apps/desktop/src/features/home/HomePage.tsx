@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api, pluginText, type Overview } from "../../shared/api";
 import { ContributionCalendarChart } from "./charts/ContributionCalendarChart";
 import { DailyTokenUsageChart } from "./charts/DailyTokenUsageChart";
@@ -56,7 +56,11 @@ function presetRange(preset: Exclude<OverviewRangePreset, "custom">, now = new D
 }
 
 export function HomePage() {
-  const { overview, busy, models, plugins, pricing } = useAppStore();
+  const overview = useAppStore("overview");
+  const busy = useAppStore("busy");
+  const models = useAppStore("models");
+  const plugins = useAppStore("plugins");
+  const pricing = useAppStore("pricing");
   const { locale } = useI18n();
   const message = useMessage();
   const [preset, setPreset] = useState<OverviewRangePreset>("month");
@@ -73,7 +77,10 @@ export function HomePage() {
   const [pricingModalOpen, setPricingModalOpen] = useState(false);
   const [pricingDraft, setPricingDraft] = useState<PricingDraft>(() => toPricingDraft(pricing));
   const [savingPricing, setSavingPricing] = useState(false);
-  const selectedRange = preset === "custom" ? customRange : presetRange(preset);
+  const selectedRange = useMemo(
+    () => (preset === "custom" ? customRange : presetRange(preset)),
+    [preset, customRange],
+  );
 
   useEffect(() => {
     if (!selectedRange) return;
@@ -91,14 +98,20 @@ export function HomePage() {
   }, [preset, customRange, overview, refreshVersion, appliedModels]);
 
   const filteredOverview = rangeOverview ?? overview;
-  const dailyTokenUsage = filteredOverview.token_usage_series.map((bucket) => ({
-    bucketStartMs: bucket.bucket_start_ms,
-    inputTokens: bucket.input_tokens,
-    cacheReadTokens: bucket.cache_read_tokens,
-    cacheWriteTokens: bucket.cache_write_tokens,
-    outputTokens: bucket.output_tokens,
-  }));
-  const contribution = contributionCalendarData(filteredOverview, selectedRange?.endMs ?? Date.now());
+  const dailyTokenUsage = useMemo(
+    () => filteredOverview.token_usage_series.map((bucket) => ({
+      bucketStartMs: bucket.bucket_start_ms,
+      inputTokens: bucket.input_tokens,
+      cacheReadTokens: bucket.cache_read_tokens,
+      cacheWriteTokens: bucket.cache_write_tokens,
+      outputTokens: bucket.output_tokens,
+    })),
+    [filteredOverview],
+  );
+  const contribution = useMemo(
+    () => contributionCalendarData(filteredOverview, selectedRange?.endMs ?? Date.now()),
+    [filteredOverview, selectedRange],
+  );
   const metrics = {
     llmCalls: filteredOverview.metrics.llm_calls,
     successfulCalls: filteredOverview.metrics.successful_calls,

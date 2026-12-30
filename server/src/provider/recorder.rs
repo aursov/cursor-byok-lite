@@ -11,7 +11,7 @@ use tokio::sync::Mutex;
 
 use crate::{
     model::{NewLlmCall, Usage},
-    store::{BufferedLlmChunk, Store},
+    store::{now_ms, BufferedLlmChunk, Store},
     Result,
 };
 
@@ -102,12 +102,13 @@ struct ChunkBuffer {
     chunks: Vec<BufferedLlmChunk>,
     bytes: usize,
     first_chunk_at: Option<Instant>,
+    first_event_at_ms: Option<i64>,
     generation: u64,
 }
 
 const MAX_BUFFERED_CHUNKS: usize = 32;
 const MAX_BUFFERED_BYTES: usize = 256 * 1024;
-const MAX_BUFFER_AGE: std::time::Duration = std::time::Duration::from_millis(50);
+const MAX_BUFFER_AGE: std::time::Duration = std::time::Duration::from_millis(250);
 
 impl CallRecorder {
     pub async fn start(store: Store, mut call: NewLlmCall) -> Result<Self> {
@@ -139,11 +140,7 @@ impl CallRecorder {
         }
     }
 
-    pub async fn request(
-        &self,
-        headers: serde_json::Value,
-        body: &serde_json::Value,
-    ) -> Result<()> {
+    pub async fn request(&self, headers: serde_json::Value, body: &[u8]) -> Result<()> {
         let attempt = self.inner.attempt.lock().await;
         self.inner
             .store
@@ -173,6 +170,7 @@ impl CallRecorder {
                 .fetch_add(1, Ordering::Relaxed)
                 .wrapping_add(1);
             attempt.chunks.first_chunk_at = Some(Instant::now());
+            attempt.chunks.first_event_at_ms = Some(now_ms());
             Some(attempt.chunks.generation)
         } else {
             None
@@ -326,16 +324,24 @@ impl CallRecorder {
             return Ok(());
         }
         let chunks = std::mem::take(&mut buffer.chunks);
+        let first_event_at_ms = buffer.first_event_at_ms.unwrap_or_else(now_ms);
+        let first_chunk_at = buffer.first_chunk_at.take();
+        let first_event = buffer.first_event_at_ms.take();
         buffer.bytes = 0;
-        buffer.first_chunk_at = None;
         if let Err(error) = self
             .inner
             .store
-            .record_llm_chunks(&attempt.call_id, &chunks, self.inner.detailed)
+            .record_llm_chunks(
+                &attempt.call_id,
+                &chunks,
+                self.inner.detailed,
+                first_event_at_ms,
+            )
             .await
         {
             buffer.bytes = chunks.iter().map(|chunk| chunk.byte_count).sum();
-            buffer.first_chunk_at = Some(Instant::now());
+            buffer.first_chunk_at = first_chunk_at.or_else(|| Some(Instant::now()));
+            buffer.first_event_at_ms = first_event.or(Some(first_event_at_ms));
             buffer.chunks = chunks;
             return Err(error);
         }
@@ -374,14 +380,11 @@ fn error_kind(error: &crate::Error) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use crate::model::{
-        ModelConfigInput, ModelType, NewLlmCall, ProviderType, OPENAI_CHAT_ENDPOINT,
-    };
+    use crate::model::{NewLlmCall, ProviderType};
 
     use super::*;
 
-    #[tokio::test]
-    async fn dropping_an_unfinished_call_guard_marks_the_call_cancelled() {
+    async fn recorder(detailed: bool, call_id: &str) -> (tempfile::TempDir, Store, CallRecorder) {
         let directory = tempfile::tempdir().unwrap();
         let store = Store::connect(&format!(
             "sqlite://{}",
@@ -389,41 +392,15 @@ mod tests {
         ))
         .await
         .unwrap();
-        let model = store
-            .create_model(&ModelConfigInput {
-                sort_order: 0,
-                display_name: "Test Model".into(),
-                group_name: None,
-                model_type: ModelType::OpenAi,
-                base_url: "https://example.com/v1/chat/completions".into(),
-                use_full_url: true,
-                api_key: "test-key".into(),
-                tooltip_data: "Test Model".into(),
-                model_id: "test-model".into(),
-                reasoning_effort: None,
-                openai_endpoint: OPENAI_CHAT_ENDPOINT.into(),
-                openai_extra_params_enabled: false,
-                openai_extra_params: serde_json::json!({}),
-                custom_headers_enabled: false,
-                custom_headers: serde_json::json!({}),
-                anthropic_extra_params_enabled: false,
-                anthropic_extra_params: serde_json::json!({}),
-                context_window_tokens: None,
-                max_completion_tokens: None,
-                anthropic_max_tokens: None,
-                anthropic_thinking_effort: None,
-                thinking_budget_tokens: None,
-            })
-            .await
-            .unwrap();
+        store.set_detailed_logging(detailed).await.unwrap();
         let recorder = CallRecorder::start(
             store.clone(),
             NewLlmCall {
-                call_id: "cancel-on-drop".into(),
+                call_id: call_id.into(),
                 run_id: "run".into(),
                 conversation_id: "conversation".into(),
                 provider_call_index: 0,
-                model_hash: model.model_hash,
+                model_hash: "model".into(),
                 provider_type: ProviderType::OpenAiChat,
                 provider_url: "https://example.com".into(),
                 request_type: ProviderType::OpenAiChat,
@@ -439,6 +416,22 @@ mod tests {
         )
         .await
         .unwrap();
+        (directory, store, recorder)
+    }
+
+    async fn recorded_body(store: &Store, call_id: &str) -> String {
+        store
+            .llm_call_chunks(call_id)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|chunk| chunk.data)
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn dropping_an_unfinished_call_guard_marks_the_call_cancelled() {
+        let (_directory, store, recorder) = recorder(false, "cancel-on-drop").await;
 
         drop(recorder.cancel_on_drop());
 
@@ -459,5 +452,44 @@ mod tests {
             );
             tokio::task::yield_now().await;
         }
+    }
+
+    #[tokio::test]
+    async fn finish_persists_buffered_chunks_on_success_error_and_cancel() {
+        for (call_id, kind) in [
+            ("chunks-completed", "completed"),
+            ("chunks-error", "error"),
+            ("chunks-cancelled", "cancelled"),
+        ] {
+            let (_directory, store, recorder) = recorder(true, call_id).await;
+            recorder.response_chunk(b"chunk-one\n").await.unwrap();
+            recorder.response_chunk(b"chunk-two").await.unwrap();
+            match kind {
+                "completed" => recorder.completed(FinishReason::Stop).await.unwrap(),
+                "error" => recorder
+                    .failed(&crate::Error::Provider("upstream failed".into()))
+                    .await
+                    .unwrap(),
+                _ => recorder.cancelled().await.unwrap(),
+            }
+            assert_eq!(recorded_body(&store, call_id).await, "chunk-one\nchunk-two");
+        }
+    }
+
+    #[tokio::test]
+    async fn first_event_timestamp_is_the_first_chunk_not_the_flush() {
+        let (_directory, store, recorder) = recorder(true, "first-event").await;
+        recorder.response_chunk(b"first").await.unwrap();
+        let after_chunk = now_ms();
+        tokio::time::sleep(std::time::Duration::from_millis(80)).await;
+        recorder.completed(FinishReason::Stop).await.unwrap();
+
+        let summary = store.llm_call("first-event").await.unwrap().unwrap();
+        let first_event = summary.first_event_at_ms.expect("first event timestamp");
+        assert!(first_event <= after_chunk + 20);
+        assert!(
+            summary.finished_at_ms.expect("finished") >= first_event + 60,
+            "flush time should stay later than the first chunk"
+        );
     }
 }

@@ -1,24 +1,25 @@
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import { TooltipProvider } from "./shared/ui/Tooltip";
 import { MessageProvider } from "./shared/ui/MessageProvider";
 import { useMessage } from "./shared/ui/message";
 import { AppFrame } from "./shell/AppFrame";
 import { AppLayout } from "./shell/AppLayout";
-import { CallsPage } from "./features/calls/CallsPage";
-import { CallDetailsPage } from "./features/calls/CallDetailsPage";
-import { CursorSettingsPage } from "./features/models/CursorSettingsPage";
 import { HomePage } from "./features/home/HomePage";
-import { PluginManagementPage } from "./features/plugins/PluginManagementPage";
-import { SettingsPage } from "./features/settings/SettingsPage";
 import { useAppStore } from "./shared/store/appStore";
+
+const CallsPage = lazy(() => import("./features/calls/CallsPage").then((module) => ({ default: module.CallsPage })));
+const CallDetailsPage = lazy(() => import("./features/calls/CallDetailsPage").then((module) => ({ default: module.CallDetailsPage })));
+const CursorSettingsPage = lazy(() => import("./features/models/CursorSettingsPage").then((module) => ({ default: module.CursorSettingsPage })));
+const PluginManagementPage = lazy(() => import("./features/plugins/PluginManagementPage").then((module) => ({ default: module.PluginManagementPage })));
+const SettingsPage = lazy(() => import("./features/settings/SettingsPage").then((module) => ({ default: module.SettingsPage })));
 
 export function App() {
   return (
     <TooltipProvider>
       <HashRouter>
         <Routes>
-          <Route path="calls/:callId" element={<CallDetailsPage />} />
+          <Route path="calls/:callId" element={<Suspense fallback={null}><CallDetailsPage /></Suspense>} />
           <Route element={<AppFrame />}>
             <Route element={<AppLayout />}>
               <Route index element={<HomePage />} />
@@ -37,7 +38,7 @@ export function App() {
 }
 
 function AppMessages() {
-  const { error } = useAppStore();
+  const error = useAppStore("error");
   const previousError = useRef<string | null>(null);
   const showMessage = useMessage();
 

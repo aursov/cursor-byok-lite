@@ -88,14 +88,18 @@ impl Provider for OpenAiChatProvider {
             merge_extra_params(&mut body, &request.model.extra_params)?;
             apply_openai_prompt_cache_key(&mut body, &request.model.model_id)?;
             apply_body_allowlist(&mut body, config.allowed_body_fields.as_ref())?;
+            let body_bytes = super::encode_json_body(&body)?;
             let request_headers = recorded_headers(&config, &[("content-type", "application/json")]);
             if let Some(recorder) = &recorder {
-                recorder.request(request_headers.clone(), &body).await?;
+                recorder.request(request_headers.clone(), &body_bytes).await?;
             }
             let attempt = send_once(
                 "OpenAI Chat",
-                || client.post(&config.request_url)
-                    .bearer_auth(&config.api_key).headers(config.custom_headers.clone()).json(&body),
+                || super::json_body(
+                    client.post(&config.request_url).bearer_auth(&config.api_key),
+                    config.custom_headers.clone(),
+                    body_bytes.clone(),
+                ),
                 &cancellation,
                 recorder.as_ref(),
             ).await?;
