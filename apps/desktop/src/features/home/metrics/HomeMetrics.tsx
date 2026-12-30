@@ -97,7 +97,7 @@ export function HomeMetrics({ data, refreshVersion = 0, onEditPricing }: { data:
   const tokensTooltip = [
     t("Total request Tokens include the prompt and model output."),
     "",
-    t("Total requests: {tokens}", { tokens: formatMetricValue(data.tokenUsage) }),
+    t("Total tokens: {tokens}", { tokens: formatMetricValue(data.tokenUsage) }),
     t("Prompt: {tokens}", { tokens: formatMetricValue(data.promptTokens) }),
     t("Estimated output: {tokens}", { tokens: formatMetricValue(outputTokens) }),
     t("Non-cached input: {tokens}", { tokens: formatMetricValue(inputTokens) }),

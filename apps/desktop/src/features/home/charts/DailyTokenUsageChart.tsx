@@ -102,7 +102,7 @@ export function DailyTokenUsageChart({
         const day = data[first.dataIndex];
         return [
           formatTooltipTime(day.bucketStartMs, granularity),
-          `${t("Total requests")}：${formatCompactInteger(totalTokens(day))}`,
+          `${t("Total tokens")}：${formatCompactInteger(totalTokens(day))}`,
           `${colorMark(seriesColors.input)}${t("Input (non-cached)")}：${formatCompactInteger(day.inputTokens)}`,
           `${colorMark(seriesColors.cacheRead)}${t("Cached input")}：${formatCompactInteger(day.cacheReadTokens)}`,
           `${colorMark(seriesColors.cacheWrite)}${t("Cache write")}：${formatCompactInteger(day.cacheWriteTokens)}`,

@@ -405,18 +405,6 @@
         }
       ]
     },
-    "128269f39edfd1a7": {
-      "source": "Total requests",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "features/home/charts/DailyTokenUsageChart.tsx",
-          "line": 105,
-          "column": 14
-        }
-      ]
-    },
     "13ce492397287fbd": {
       "source": "Only request, response, and trace attachments are deleted; call summaries, metrics, and configuration are kept.",
       "kind": "text",
@@ -3222,18 +3210,6 @@
         }
       ]
     },
-    "83ceae7197e574d1": {
-      "source": "Call history",
-      "kind": "text",
-      "placeholders": [],
-      "refs": [
-        {
-          "file": "shell/AppLayout.tsx",
-          "line": 31,
-          "column": 44
-        }
-      ]
-    },
     "848cf08625ad9385": {
       "source": "Proxy mode",
       "kind": "text",
@@ -3806,20 +3782,6 @@
           "file": "features/plugins/PluginResourcePanels.tsx",
           "line": 488,
           "column": 81
-        }
-      ]
-    },
-    "96fbbba8616f54e1": {
-      "source": "Total requests: {tokens}",
-      "kind": "template",
-      "placeholders": [
-        "tokens"
-      ],
-      "refs": [
-        {
-          "file": "features/home/metrics/HomeMetrics.tsx",
-          "line": 100,
-          "column": 5
         }
       ]
     },
@@ -4543,6 +4505,11 @@
           "file": "features/calls/CallsPage.tsx",
           "line": 33,
           "column": 36
+        },
+        {
+          "file": "shell/AppLayout.tsx",
+          "line": 31,
+          "column": 44
         }
       ]
     },
@@ -5495,6 +5462,18 @@
         }
       ]
     },
+    "e7601ca1178ad955": {
+      "source": "Total tokens",
+      "kind": "text",
+      "placeholders": [],
+      "refs": [
+        {
+          "file": "features/home/charts/DailyTokenUsageChart.tsx",
+          "line": 105,
+          "column": 14
+        }
+      ]
+    },
     "e7a85607901ec8f6": {
       "source": "Enter model notes",
       "kind": "text",
@@ -5917,6 +5896,20 @@
           "file": "features/models/CursorSettingsPage.tsx",
           "line": 332,
           "column": 61
+        }
+      ]
+    },
+    "f6ba7dfceb8ac7cb": {
+      "source": "Total tokens: {tokens}",
+      "kind": "template",
+      "placeholders": [
+        "tokens"
+      ],
+      "refs": [
+        {
+          "file": "features/home/metrics/HomeMetrics.tsx",
+          "line": 100,
+          "column": 5
         }
       ]
     },

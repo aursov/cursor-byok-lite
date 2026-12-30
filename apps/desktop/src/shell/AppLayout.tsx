@@ -28,7 +28,7 @@ export function AppLayout() {
   const [rightActionTarget, setRightActionTarget] = useState<HTMLDivElement | null>(null);
   const menuItems: MenuItem[] = [
     { kind: "page", path: "/", label: t("Overview"), icon: flatColorAreaChartIcon },
-    { kind: "page", path: "/calls", label: t("Call history"), icon: flatColorSalesPerformanceIcon },
+    { kind: "page", path: "/calls", label: t("Calls"), icon: flatColorSalesPerformanceIcon },
     { kind: "group", label: t("Models") },
     { kind: "page", path: "/harness/cursor", label: "Cursor", icon: cursorIconUrl },
     { kind: "group", label: t("Settings") },
