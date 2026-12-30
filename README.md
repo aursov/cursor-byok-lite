@@ -154,7 +154,7 @@ This is a fork of [leookun/cursor-byok](https://github.com/leookun/cursor-byok),
 | Updates | Built-in updater | You decide when to download |
 | Interface languages | English, Portuguese, Chinese | The same, plus Russian |
 
-**Less work in the background** (versions after 0.9.6). Call history keeps the same detail, but the app does less to produce it:
+**Less work in the background** (since 0.10.0). Call history keeps the same detail, but the app does less to produce it:
 
 | | Original | Lite |
 | --- | --- | --- |
